@@ -1379,3 +1379,51 @@ function resizeImage(file, size) {
   be.onSignedOut(() => { if (me) { me = null; go('#/login'); } });
   render();
 })();
+
+// ---------------------------------------------------------------- animated cursor (mouse only)
+// A dot that follows the mouse exactly and a ring that trails it. The ring grows over anything
+// clickable, squeezes on press and leaves a ripple on click. Off on touch screens, for reduced
+// motion, and over text fields (the normal text cursor shows there).
+(function fancyCursor() {
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!fine.matches || calm.matches) return;
+  const dot = document.createElement('div'); dot.className = 'cur-dot';
+  const ring = document.createElement('div'); ring.className = 'cur-ring';
+  document.body.append(ring, dot);
+  const root = document.documentElement; root.classList.add('fancy-cursor');
+  const CLICKABLE = 'a, button, summary, label, select, [role="button"], [data-tip], .toggle, input[type="checkbox"], input[type="radio"], input[type="file"]';
+  const TEXT = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]';
+  let x = -100, y = -100, rx = -100, ry = -100, raf = 0, shown = false;
+  const tick = () => {
+    rx += (x - rx) * 0.2; ry += (y - ry) * 0.2;
+    ring.style.transform = `translate(${rx}px, ${ry}px)`;
+    raf = Math.abs(x - rx) + Math.abs(y - ry) > 0.2 ? requestAnimationFrame(tick) : 0;
+  };
+  const show = (v) => { if (v !== shown) { shown = v; root.classList.toggle('cur-on', v); } };
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return show(false);
+    x = e.clientX; y = e.clientY;
+    dot.style.transform = `translate(${x}px, ${y}px)`;
+    if (!shown) { rx = x; ry = y; }
+    show(true);
+    const el = e.target instanceof Element ? e.target : null;
+    const text = !!el?.closest(TEXT);
+    const card = !text && !!el?.closest('.challenge, .board li, .kanji-cats .toggle');
+    const hot = !text && (card || !!el?.closest(CLICKABLE));
+    root.classList.toggle('cur-text', text); root.classList.toggle('cur-hot', hot); root.classList.toggle('cur-card', card);
+    if (!raf) raf = requestAnimationFrame(tick);
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => show(false));
+  addEventListener('blur', () => show(false));
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    root.classList.add('cur-down');
+    const r = document.createElement('div'); r.className = 'cur-ripple';
+    r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    document.body.append(r); r.addEventListener('animationend', () => r.remove());
+  });
+  addEventListener('pointerup', () => root.classList.remove('cur-down'));
+  const off = () => { if (!fine.matches || calm.matches) { root.classList.remove('fancy-cursor', 'cur-on'); dot.remove(); ring.remove(); } };
+  fine.addEventListener?.('change', off); calm.addEventListener?.('change', off);
+})();
