@@ -150,7 +150,7 @@ const JA = {
   'Include': '追加する', 'Dakuten': '濁音', 'Handakuten': '半濁音', 'Combinations': '拗音',
   'Timer per card': '1枚ごとのタイマー', 'Off': 'なし', 'Cards': '枚数', 'All': '全部',
   'Answer style': '答え方', '⌨️ Type the romaji': '⌨️ ローマ字', '🃏 Flip & self-check': '🃏 自己採点',
-  'Start flashcards →': 'フラッシュカードをはじめる →',
+  'Start Flashcards →': 'フラッシュカードをはじめる →',
   'Word of the day': '今日の単語', 'Reveal reading': '読みを見る',
   'Trouble spots': '苦手な文字', '{n}% correct': '正答率 {n}%', 'Drill these {n}': 'この{n}字を練習',
   'Kana you keep missing will show up here so you can drill them. Nothing yet — nice!':
@@ -241,7 +241,7 @@ const JA = {
   'Topics': 'テーマ', 'Numbers & time': '数字と時間', 'People & family': '人と家族', 'Places & directions': '場所と方角',
   'Nature, objects & body': '自然・もの・体', 'Verbs': '動詞', 'Adjectives': '形容詞',
   'Answer with': '答え方', 'Reading': '読み方', 'Meaning': '意味', 'Flip': 'めくる',
-  'Start Kanji flashcards →': '漢字カードをはじめる →', '{n} words selected': '{n}語を選択中', 'Pick at least one topic.': 'テーマを1つ以上選んでください。',
+  'Start Kanji Flashcards →': '漢字カードをはじめる →', '{n} words selected': '{n}語を選択中', 'Pick at least one topic.': 'テーマを1つ以上選んでください。',
   'Type how the word is read, in romaji. 四 accepts yon or shi.': '読み方をローマ字で入力します。四は yon でも shi でも正解です。',
   'Type the English meaning. Any listed meaning counts.': '英語の意味を入力します。いくつかある意味のどれでも正解です。',
   'Flip the card and mark whether you knew it.': 'カードをめくって、わかったかどうかを自分で採点します。',

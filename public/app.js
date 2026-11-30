@@ -471,7 +471,7 @@ function renderHome() {
           <div class="seg small" data-key="mode"><button data-v="type">${t('⌨️ Type the romaji')}</button><button data-v="flip">${esc(t('🃏 Flip & self-check'))}</button></div>
         </div>
         <div class="deck-preview" id="deckPreview" aria-hidden="true"></div>
-        <button class="btn primary lg block" id="startCards">${t('Start flashcards →')}</button>
+        <button class="btn primary lg block" id="startCards">${t('Start Flashcards →')}</button>
       </div>
 
       <div class="side-col">
@@ -509,7 +509,7 @@ function renderHome() {
               <div class="seg small" data-kkey="count"><button data-v="10">10</button><button data-v="20">20</button><button data-v="999">${t('All')}</button></div>
             </div>
           </div>
-          <button class="btn primary lg block" id="startKanji">${t('Start Kanji flashcards →')}</button>
+          <button class="btn primary lg block" id="startKanji">${t('Start Kanji Flashcards →')}</button>
         </div>
       </div>
     </section>
