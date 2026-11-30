@@ -672,3 +672,39 @@ a, a:hover, a:visited, .link-btn, summary { text-decoration: none; }
 .kanji-cats .toggle small span { display: inline; }
 .reveal.hide-kana span:not(.shown) b { visibility: hidden; }
 .ans-input::placeholder { font-size: .75em; }
+/* flipped kanji cards: keep everything on the card */
+.face.back { padding-left: 14px; padding-right: 14px; }
+.kana.small.kanji-back { font-size: clamp(2rem, 9vw, 2.6rem); white-space: nowrap; }
+.card-reading { font-size: 1.15rem; color: var(--muted); margin-top: .35rem; white-space: nowrap; }
+.card-reading:empty { display: none; }
+.romaji { white-space: nowrap; max-width: 100%; }
+.romaji.mid { font-size: clamp(2.2rem, 10vw, 3rem); }
+.romaji.tight { font-size: clamp(1.7rem, 7.5vw, 2.3rem); }
+/* compact one-line header on phones */
+.nav a, .chip, .brand, .lang-btn { white-space: nowrap; }
+.nav a { display: inline-flex; align-items: center; gap: .35em; }
+.nav-ico { display: none; }
+.topbar { flex-wrap: nowrap; }
+.topbar-right { flex: none; }
+@media (max-width: 640px) {
+  .nav-ico { display: inline; font-size: 1.1rem; }
+  .nav-txt { display: none; }
+  .nav a { padding: .4em .55em; }
+}
+@media (max-width: 420px) {
+  .nav a[href="#/profile"] { display: inline-flex; }
+  .topbar .lang-btn { width: 36px; padding: 0; justify-content: center; }
+  .topbar .lang-btn b { display: none; }
+  .topbar .lang-btn span { display: inline; }
+}
+@media (max-width: 359px) {
+  .nav a[href="#/profile"] { display: none; }
+  .topbar { gap: .35rem; }
+  .topbar-right { gap: .3rem; }
+}
+
+/* results: always an even row of 4, or 2x2 on narrow phones */
+.sum-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sum-stats div { min-width: 0; }
+.sum-stats span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .sum-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -264,8 +264,8 @@ function topbar(active) {
   return `${be.kind === 'demo' ? `<div class="demo-banner">${t('Demo mode · progress is saved in this browser only')}</div>` : ''}<header class="topbar">
     <a class="brand" href="#/home"><span class="brand-mark">ひ</span><span>Hiraku</span></a>
     <nav class="nav">
-      <a href="#/home" class="${active === 'home' ? 'active' : ''}">${t('Learn')}</a>
-      <a href="#/profile" class="${active === 'profile' ? 'active' : ''}">${t('Profile')}</a>
+      <a href="#/home" class="${active === 'home' ? 'active' : ''}" aria-label="${t('Learn')}"><span class="nav-ico" aria-hidden="true">📚</span><span class="nav-txt">${t('Learn')}</span></a>
+      <a href="#/profile" class="${active === 'profile' ? 'active' : ''}" aria-label="${t('Profile')}"><span class="nav-ico" aria-hidden="true">👤</span><span class="nav-txt">${t('Profile')}</span></a>
     </nav>
     <div class="topbar-right">
       ${langButton()}
@@ -399,7 +399,7 @@ const CHALLENGES = {
   katakana: { name: 'Katakana Words', jp: 'カタカナ', desc: 'Decode 10 loanwords like コーヒー and テレビ.', cls: 'c-kata' },
   sprint: { name: 'Time Attack', jp: '六十秒', desc: 'How many words can you read in 60 seconds?', cls: 'c-sprint' },
   daily: { name: 'Daily Set', jp: '今日', desc: 'Eight hand-picked words, new every day.', cls: 'c-daily' },
-  kanji: { name: 'Kanji Words', jp: '漢字', desc: 'Read 10 N5 kanji words and type how they are read.', cls: 'c-kanji' },
+  kanji: { name: 'Kanji Words', jp: '漢字', desc: 'Read 10 N5 Kanji words and type how they are read.', cls: 'c-kanji' },
 };
 function allWords() { return [...HIRAGANA_WORDS.map((w) => [...w, 'hiragana']), ...KATAKANA_WORDS.map((w) => [...w, 'katakana'])]; }
 
@@ -490,7 +490,7 @@ function renderHome() {
     </section>
 
     <section class="panel kanji-setup">
-      <div class="panel-head"><div><h2>${t('N5 kanji vocabulary')} <span class="kanji-jp" lang="ja">漢字</span></h2><p class="muted small">${t('Real JLPT N5 words. Read the kanji, then type its reading or its meaning.')}</p></div><span class="muted" id="kanjiCount"></span></div>
+      <div class="panel-head"><div><h2>${t('N5 Kanji Vocabulary')} <span class="kanji-jp" lang="ja">漢字</span></h2><p class="muted small">${t('Real JLPT N5 words. Read the kanji, then type its reading or its meaning.')}</p></div><span class="muted" id="kanjiCount"></span></div>
       <div class="kanji-body">
         <div class="opt"><span class="opt-label">${t('Topics')}</span>
           <div class="kanji-cats">${KANJI_CATEGORIES.map((c) => `<button class="toggle" data-cat="${c.id}"><b lang="ja">${c.icon}</b><span>${t(c.name)}<small><span lang="ja">${c.words.slice(0, 4).map((w) => w[0]).join(' ')}</span> · ${t('{n} words', { n: c.words.length })}</small></span></button>`).join('')}</div>
@@ -508,7 +508,7 @@ function renderHome() {
               <div class="seg small" data-kkey="count"><button data-v="10">10</button><button data-v="20">20</button><button data-v="999">${t('All')}</button></div>
             </div>
           </div>
-          <button class="btn primary lg block" id="startKanji">${t('Start kanji flashcards →')}</button>
+          <button class="btn primary lg block" id="startKanji">${t('Start Kanji flashcards →')}</button>
         </div>
       </div>
     </section>
@@ -579,7 +579,7 @@ function newKanjiSession() {
   const all = kconfig.cats.length === KANJI_CATEGORIES.length;
   const names = KANJI_CATEGORIES.filter((c) => kconfig.cats.includes(c.id)).map((c) => t(c.name));
   return { type: 'cards', kind: 'kanji', cards: shuffle(deck).slice(0, kconfig.count), timer: kconfig.timer, mode: kconfig.mode,
-    label: t('N5 kanji') + (all ? '' : ` · ${names.join(t(', '))}`) };
+    label: t('N5 Kanji') + (all ? '' : ` · ${names.join(t(', '))}`) };
 }
 function newDeckSession() {
   const deck = buildDeck(config);
@@ -721,7 +721,7 @@ function runFlashcards(sess) {
     <div class="combo" id="combo" aria-live="polite"></div>
     <div class="card-wrap"><div class="flashcard" id="card">
       <div class="face front"><span class="script-tag" id="tag"></span><span class="kana" id="kana" lang="ja"></span><span class="flip-hint" id="flipHint">${mode === 'flip' ? t('Tap or press Space to flip') : ''}</span></div>
-      <div class="face back"><span class="kana small" id="kanaBack" lang="ja"></span><span class="romaji" id="romaji"></span><span class="card-meaning" id="meaningBack"></span><span class="given" id="given"></span></div>
+      <div class="face back"><span class="kana small" id="kanaBack" lang="ja"></span><span class="card-reading" id="readingBack" lang="ja"></span><span class="romaji" id="romaji"></span><span class="card-meaning" id="meaningBack"></span><span class="given" id="given"></span></div>
     </div></div>
     <div class="timer" id="timer" hidden><i></i></div>
     <div class="answer-area" id="answerArea">
@@ -738,11 +738,15 @@ function runFlashcards(sess) {
     card.classList.remove('flipped', 'right', 'wrong');
     card.classList.add('enter'); setTimeout(() => card.classList.remove('enter'), 300);
     $('#tag').textContent = c.script === 'kanji' ? '漢字' : c.script === 'katakana' ? 'カタカナ' : 'ひらがな';
-    $('#kana').textContent = c.kana; $('#kanaBack').textContent = c.script === 'kanji' ? `${c.kana}・${c.reading}` : c.kana;
+    $('#kana').textContent = c.kana; $('#kanaBack').textContent = c.kana;
+    $('#kanaBack').classList.toggle('kanji-back', c.script === 'kanji');
+    $('#readingBack').textContent = c.script === 'kanji' ? c.readings.join(' / ') : '';
     $('#kana').classList.toggle('long', c.kana.length === 2);
     $('#kana').classList.toggle('xlong', c.kana.length > 2);
     $('#meaningBack').textContent = c.meaning || '';
     $('#romaji').textContent = c.romaji; $('#given').textContent = '';
+    $('#romaji').classList.toggle('mid', c.romaji.length > 6 && c.romaji.length <= 10);
+    $('#romaji').classList.toggle('tight', c.romaji.length > 10);
     $('#counter').textContent = `${i + 1} / ${cards.length}`;
     $('#prog').style.width = `${(i / cards.length) * 100}%`;
     if (typing) { const a = $('#ans'); a.value = ''; a.disabled = false; a.focus(); $('#hint').textContent = ''; }
