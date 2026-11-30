@@ -31,7 +31,8 @@ if (process.env.VERCEL) {
     fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(re, (m, name) => m.replace(name, `${name}?v=${v}`)));
   };
   stamp('index.html', /(?:href|src)="\/((?:app\.js|styles\.css))"/g);
-  stamp('app.js', /from '\.\/((?:kana|words|backend|i18n)\.js)'/g);
+  stamp('app.js', /from '\.\/((?:kana|kanji|words|backend|i18n)\.js)'/g);
   stamp('backend.js', /import\('\.\/(config\.js)'\)/g);
+  stamp('kanji.js', /from '\.\/(kana\.js)'/g);
   console.log(`Asset URLs stamped with v=${v}`);
 }

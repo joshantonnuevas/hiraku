@@ -2,6 +2,7 @@ import { buildDeck, cardFor, toKata, GRID, ALL_HIRAGANA, kanaToRomaji, syllables
 import { HIRAGANA_WORDS, KATAKANA_WORDS } from './words.js';
 import { createBackend } from './backend.js';
 import { t, lang, setLang, locale } from './i18n.js';
+import { KANJI_CATEGORIES, ALL_KANJI, kanjiCard, isKanjiWord, buildKanjiDeck, meaningCorrect, readingCorrect } from './kanji.js';
 
 // ---------------------------------------------------------------- utilities
 const $ = (s, r = document) => r.querySelector(s);
@@ -202,7 +203,8 @@ function mastery(ks) {
   return acc >= 0.5 ? 'familiar' : 'learning';
 }
 const TOTAL_KANA = ALL_HIRAGANA.length * 2;
-function masteredCount(kanaStats = {}) { return Object.values(kanaStats).filter((k) => mastery(k) === 'mastered').length; }
+function masteredCount(kanaStats = {}, kanji = false) { return Object.entries(kanaStats).filter(([k, v]) => isKanjiWord(k) === kanji && mastery(v) === 'mastered').length; }
+const anyCard = (k) => cardFor(k) || kanjiCard(k);
 function weakKana(kanaStats = {}) {
   return Object.entries(kanaStats).filter(([, v]) => v.s >= 3 && v.c / v.s < 0.75)
     .sort((a, b) => a[1].c / a[1].s - b[1].c / b[1].s).slice(0, 8).map(([k]) => k);
@@ -235,6 +237,10 @@ let pending = null;   // a session queued for the flashcards/challenge route
 let cleanup = null;   // teardown for the current view (timers, key handlers)
 const defaultConfig = { script: 'hiragana', dakuten: false, handakuten: false, yoon: false, timer: 0, count: 20, mode: 'type' };
 let config = { ...defaultConfig, ...store.get('hiraku-config', {}) };
+const defaultKanji = { cats: KANJI_CATEGORIES.map((c) => c.id), mode: 'type', timer: 0, count: 20 };
+let kconfig = { ...defaultKanji, ...store.get('hiraku-kanji', {}) };
+kconfig.cats = kconfig.cats.filter((id) => KANJI_CATEGORIES.some((c) => c.id === id));
+if (!kconfig.cats.length) kconfig.cats = defaultKanji.cats;
 
 const go = (h) => { if (location.hash === h) render(); else location.hash = h; };
 window.addEventListener('hashchange', render);
@@ -393,6 +399,7 @@ const CHALLENGES = {
   katakana: { name: 'Katakana Words', jp: 'カタカナ', desc: 'Decode 10 loanwords like コーヒー and テレビ.', cls: 'c-kata' },
   sprint: { name: 'Time Attack', jp: '六十秒', desc: 'How many words can you read in 60 seconds?', cls: 'c-sprint' },
   daily: { name: 'Daily Set', jp: '今日', desc: 'Eight hand-picked words, new every day.', cls: 'c-daily' },
+  kanji: { name: 'Kanji Words', jp: '漢字', desc: 'Read 10 N5 kanji words and type how they are read.', cls: 'c-kanji' },
 };
 function allWords() { return [...HIRAGANA_WORDS.map((w) => [...w, 'hiragana']), ...KATAKANA_WORDS.map((w) => [...w, 'katakana'])]; }
 
@@ -482,6 +489,30 @@ function renderHome() {
       </div>
     </section>
 
+    <section class="panel kanji-setup">
+      <div class="panel-head"><div><h2>${t('N5 kanji vocabulary')} <span class="kanji-jp" lang="ja">漢字</span></h2><p class="muted small">${t('Real JLPT N5 words. Read the kanji, then type its reading or its meaning.')}</p></div><span class="muted" id="kanjiCount"></span></div>
+      <div class="kanji-body">
+        <div class="opt"><span class="opt-label">${t('Topics')}</span>
+          <div class="kanji-cats">${KANJI_CATEGORIES.map((c) => `<button class="toggle" data-cat="${c.id}"><b lang="ja">${c.icon}</b><span>${t(c.name)}<small><span lang="ja">${c.words.slice(0, 4).map((w) => w[0]).join(' ')}</span> · ${t('{n} words', { n: c.words.length })}</small></span></button>`).join('')}</div>
+        </div>
+        <div class="kanji-side">
+          <div class="opt"><span class="opt-label">${t('Answer with')}</span>
+            <div class="seg small" data-kkey="mode"><button data-v="type">${t('Reading')}</button><button data-v="meaning">${t('Meaning')}</button><button data-v="flip">${t('Flip')}</button></div>
+            <p class="muted small kanji-mode-help" id="kanjiHelp"></p>
+          </div>
+          <div class="opt-row">
+            <div class="opt"><span class="opt-label">${t('Timer per card')}</span>
+              <div class="seg small" data-kkey="timer"><button data-v="0">${t('Off')}</button>${[5, 10].map((n) => `<button data-v="${n}">${t('{s}s', { s: n })}</button>`).join('')}</div>
+            </div>
+            <div class="opt"><span class="opt-label">${t('Cards')}</span>
+              <div class="seg small" data-kkey="count"><button data-v="10">10</button><button data-v="20">20</button><button data-v="999">${t('All')}</button></div>
+            </div>
+          </div>
+          <button class="btn primary lg block" id="startKanji">${t('Start kanji flashcards →')}</button>
+        </div>
+      </div>
+    </section>
+
     <section>
       <div class="section-head"><h2>${t('Reading challenges')}</h2><p class="muted">${t('Read the word, type it in romaji.')}</p></div>
       <div class="challenges">
@@ -501,7 +532,7 @@ function renderHome() {
 
   const sync = () => {
     $$('.seg[data-key]').forEach((seg) => $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(String(config[seg.dataset.key]) === b.dataset.v))));
-    $$('.toggle').forEach((b) => b.setAttribute('aria-pressed', String(!!config[b.dataset.key])));
+    $$('.setup .toggle').forEach((b) => b.setAttribute('aria-pressed', String(!!config[b.dataset.key])));
     const deck = buildDeck(config);
     $('#deckCount').textContent = t('{n} characters in deck', { n: deck.length });
     $('#deckPreview').innerHTML = shuffle(deck, seeded(JSON.stringify(config))).slice(0, 14).map((k) => `<span lang="ja">${k.kana}</span>`).join('');
@@ -511,17 +542,45 @@ function renderHome() {
     const key = b.parentElement.dataset.key; const v = b.dataset.v;
     config[key] = /^\d+$/.test(v) ? Number(v) : v; sync();
   });
-  $$('.toggle').forEach((b) => b.onclick = () => { config[b.dataset.key] = !config[b.dataset.key]; sync(); });
+  $$('.setup .toggle').forEach((b) => b.onclick = () => { config[b.dataset.key] = !config[b.dataset.key]; sync(); });
   sync();
+
+  const HELP = { type: 'Type how the word is read, in romaji. 四 accepts yon or shi.', meaning: 'Type the English meaning. Any listed meaning counts.', flip: 'Flip the card and mark whether you knew it.' };
+  const ksync = () => {
+    $$('.seg[data-kkey]').forEach((seg) => $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(String(kconfig[seg.dataset.kkey]) === b.dataset.v))));
+    $$('.kanji-cats .toggle').forEach((b) => b.setAttribute('aria-pressed', String(kconfig.cats.includes(b.dataset.cat))));
+    $('#kanjiCount').textContent = t('{n} words selected', { n: buildKanjiDeck(kconfig.cats).length });
+    $('#kanjiHelp').textContent = t(HELP[kconfig.mode]);
+    store.set('hiraku-kanji', kconfig);
+  };
+  $$('.seg[data-kkey] button').forEach((b) => b.onclick = () => {
+    const key = b.parentElement.dataset.kkey; const v = b.dataset.v;
+    kconfig[key] = /^\d+$/.test(v) ? Number(v) : v; ksync();
+  });
+  $$('.kanji-cats .toggle').forEach((b) => b.onclick = () => {
+    const id = b.dataset.cat; const on = kconfig.cats.includes(id);
+    if (on && kconfig.cats.length === 1) return toast(t('Pick at least one topic.'));
+    kconfig.cats = on ? kconfig.cats.filter((x) => x !== id) : KANJI_CATEGORIES.map((c) => c.id).filter((x) => x === id || kconfig.cats.includes(x));
+    ksync();
+  });
+  ksync();
+  $('#startKanji').onclick = () => { pending = newKanjiSession(); go('#/flashcards'); };
   $('#startCards').onclick = () => { pending = newDeckSession(); go('#/flashcards'); };
   const dw = $('#drillWeak');
   if (dw) dw.onclick = () => {
-    const cards = shuffle([...weak, ...weak].map(cardFor).filter(Boolean));
+    const cards = shuffle([...weak, ...weak].map(anyCard).filter(Boolean));
     pending = { type: 'cards', cards, timer: 0, mode: 'type', label: t('Trouble spots drill') };
     go('#/flashcards');
   };
 }
 
+function newKanjiSession() {
+  const deck = buildKanjiDeck(kconfig.cats);
+  const all = kconfig.cats.length === KANJI_CATEGORIES.length;
+  const names = KANJI_CATEGORIES.filter((c) => kconfig.cats.includes(c.id)).map((c) => t(c.name));
+  return { type: 'cards', kind: 'kanji', cards: shuffle(deck).slice(0, kconfig.count), timer: kconfig.timer, mode: kconfig.mode,
+    label: t('N5 kanji') + (all ? '' : ` · ${names.join(t(', '))}`) };
+}
 function newDeckSession() {
   const deck = buildDeck(config);
   const names = { hiragana: t('Hiragana'), katakana: t('Katakana'), both: t('Hiragana + Katakana') };
@@ -650,6 +709,8 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, ac
 function runFlashcards(sess) {
   pending = null;
   const { cards, timer, mode, label } = sess;
+  const typing = mode !== 'flip';
+  const placeholder = t(mode === 'meaning' ? 'Type the meaning in English' : 'Type the romaji');
   if (!cards.length) return go('#/home');
   app.innerHTML = sessionShell({ label, counter: `1 / ${cards.length}` });
   const stage = $('#stage');
@@ -660,12 +721,12 @@ function runFlashcards(sess) {
     <div class="combo" id="combo" aria-live="polite"></div>
     <div class="card-wrap"><div class="flashcard" id="card">
       <div class="face front"><span class="script-tag" id="tag"></span><span class="kana" id="kana" lang="ja"></span><span class="flip-hint" id="flipHint">${mode === 'flip' ? t('Tap or press Space to flip') : ''}</span></div>
-      <div class="face back"><span class="kana small" id="kanaBack" lang="ja"></span><span class="romaji" id="romaji"></span><span class="given" id="given"></span></div>
+      <div class="face back"><span class="kana small" id="kanaBack" lang="ja"></span><span class="romaji" id="romaji"></span><span class="card-meaning" id="meaningBack"></span><span class="given" id="given"></span></div>
     </div></div>
     <div class="timer" id="timer" hidden><i></i></div>
     <div class="answer-area" id="answerArea">
-      ${mode === 'type'
-        ? `<form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('Type the romaji')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji')}"><button class="btn primary">${t('Check')}</button></form>
+      ${typing
+        ? `<form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${placeholder}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${placeholder}"><button class="btn primary">${t('Check')}</button></form>
            <div class="row-actions"><button class="link-btn" id="idk">${t("I don't know")}</button><span class="muted small" id="hint"></span></div>`
         : `<div class="grade" id="grade" hidden><button class="btn bad" id="miss">${t('✗ Missed')} <kbd>1</kbd></button><button class="btn good" id="got">${t('✓ Got it')} <kbd>2</kbd></button></div>
            <button class="btn primary" id="flipBtn">${t('Flip card')} <kbd>Space</kbd></button>`}
@@ -676,24 +737,26 @@ function runFlashcards(sess) {
     const c = cards[i]; waiting = false;
     card.classList.remove('flipped', 'right', 'wrong');
     card.classList.add('enter'); setTimeout(() => card.classList.remove('enter'), 300);
-    $('#tag').textContent = c.script === 'katakana' ? 'カタカナ' : 'ひらがな';
-    $('#kana').textContent = c.kana; $('#kanaBack').textContent = c.kana;
-    $('#kana').classList.toggle('long', c.kana.length > 1);
+    $('#tag').textContent = c.script === 'kanji' ? '漢字' : c.script === 'katakana' ? 'カタカナ' : 'ひらがな';
+    $('#kana').textContent = c.kana; $('#kanaBack').textContent = c.script === 'kanji' ? `${c.kana}・${c.reading}` : c.kana;
+    $('#kana').classList.toggle('long', c.kana.length === 2);
+    $('#kana').classList.toggle('xlong', c.kana.length > 2);
+    $('#meaningBack').textContent = c.meaning || '';
     $('#romaji').textContent = c.romaji; $('#given').textContent = '';
     $('#counter').textContent = `${i + 1} / ${cards.length}`;
     $('#prog').style.width = `${(i / cards.length) * 100}%`;
-    if (mode === 'type') { const a = $('#ans'); a.value = ''; a.disabled = false; a.focus(); $('#hint').textContent = ''; }
+    if (typing) { const a = $('#ans'); a.value = ''; a.disabled = false; a.focus(); $('#hint').textContent = ''; }
     else { $('#grade').hidden = true; $('#flipBtn').hidden = false; }
     stopTimer = startTimer(timer, $('#timer'), () => timeUp());
   }
   function timeUp() {
-    if (mode === 'type') answer(false, t("⏱ time's up"));
+    if (typing) answer(false, t("⏱ time's up"));
     else { flip(); grade(false, t("⏱ time's up")); }
   }
   function flip() { card.classList.add('flipped'); if (mode === 'flip') { $('#grade').hidden = false; $('#flipBtn').hidden = true; } }
   function record(ok) {
     const c = cards[i];
-    results.push({ k: c.kana, ok, romaji: c.romaji }); updateLiveSide(results);
+    results.push({ k: c.kana, ok, romaji: c.romaji, meaning: c.meaning }); updateLiveSide(results);
     combo = ok ? combo + 1 : 0; bestCombo = Math.max(bestCombo, combo);
     const cb = $('#combo');
     cb.textContent = combo >= 3 ? t('{n} in a row 🔥', { n: combo }) : ''; cb.classList.remove('pop'); void cb.offsetWidth; if (combo >= 3) cb.classList.add('pop');
@@ -703,7 +766,7 @@ function runFlashcards(sess) {
     record(ok);
     card.classList.add('flipped', ok ? 'right' : 'wrong');
     $('#given').textContent = ok ? t('Correct!') : given ? t('You typed “{v}”', { v: given }) : t('Not quite');
-    if (mode === 'type') $('#ans').disabled = !ok;
+    if (typing) $('#ans').disabled = !ok;
     if (ok) autoNext = setTimeout(next, 650);
     else { $('#hint').textContent = t('Press Enter to continue'); const a = $('#ans'); a.disabled = false; a.value = ''; a.placeholder = t('Press Enter to continue'); a.focus(); }
   }
@@ -715,7 +778,7 @@ function runFlashcards(sess) {
   }
   function next() {
     clearTimeout(autoNext); i++;
-    if (mode === 'type') $('#ans').placeholder = t('Type the romaji');
+    if (typing) $('#ans').placeholder = placeholder;
     if (i >= cards.length) return finish(); show();
   }
   async function finish(early) {
@@ -726,10 +789,10 @@ function runFlashcards(sess) {
     const correct = results.filter((r) => r.ok).length;
     const r = await saveProgress({ mode: 'flashcards', label, total: results.length, correct, durationMs, results: results.map(({ k, ok }) => ({ k, ok })) });
     if (early && location.hash !== '#/flashcards') return;
-    const missed = results.filter((x) => !x.ok).map((x) => cardFor(x.k)).filter(Boolean);
+    const missed = results.filter((x) => !x.ok).map((x) => anyCard(x.k)).filter(Boolean);
     const actions = [];
-    if (missed.length) actions.push({ label: t('Practice {n} missed', { n: missed.length }), run: () => { pending = { type: 'cards', cards: shuffle(missed), timer, mode, label: t('Missed cards') }; go('#/flashcards'); } });
-    actions.push({ label: t('New round'), run: () => { pending = newDeckSession(); go('#/flashcards'); } });
+    if (missed.length) actions.push({ label: t('Practice {n} missed', { n: missed.length }), run: () => { pending = { type: 'cards', kind: sess.kind, cards: shuffle(missed), timer, mode, label: t('Missed cards') }; go('#/flashcards'); } });
+    actions.push({ label: t('New round'), run: () => { pending = sess.kind === 'kanji' ? newKanjiSession() : newDeckSession(); go('#/flashcards'); } });
     actions.push({ label: t('Home'), run: () => go('#/home') });
     renderSummary({ title: label, results, durationMs, xpGain: r.xpGain, actions,
       extraStats: [[bestCombo, t('Best combo')], [esc(fmtDuration(durationMs / results.length)), t('Per card')]] });
@@ -751,12 +814,13 @@ function runFlashcards(sess) {
   const stopSide = startLiveSide(t0);
   cleanup = () => { stopTimer(); clearTimeout(autoNext); stopSide(); document.removeEventListener('keydown', onKey); };
   $('#quit').onclick = quit;
-  if (mode === 'type') {
+  if (typing) {
     $('#ansForm').onsubmit = (e) => {
       e.preventDefault();
       if (waiting) { if (card.classList.contains('wrong')) next(); return; }
       const v = $('#ans').value.trim(); if (!v) return;
-      const c = cards[i]; answer(isCorrect(v, [c.romaji, ...c.alt]), v);
+      const c = cards[i];
+      answer(mode === 'meaning' ? meaningCorrect(v, c.meaning || '') : c.script === 'kanji' ? readingCorrect(v, c) : isCorrect(v, [c.romaji, ...c.alt]), v);
     };
     $('#idk').onclick = () => { if (!waiting) answer(false); else if (card.classList.contains('wrong')) next(); };
   } else {
@@ -773,6 +837,7 @@ function runChallenge(id) {
   let words;
   if (id === 'hiragana') words = shuffle(HIRAGANA_WORDS).slice(0, 10).map(toCard);
   else if (id === 'katakana') words = shuffle(KATAKANA_WORDS).slice(0, 10).map(toCard);
+  else if (id === 'kanji') words = shuffle(ALL_KANJI).slice(0, 10).map((c) => ({ k: c.kanji, meaning: c.meaning, emoji: '', romaji: c.romaji, alts: c.alt, reading: c.readings[0] }));
   else if (id === 'daily') words = shuffle(allWords(), seeded('daily' + dateKey())).slice(0, 8).map(toCard);
   else words = shuffle(allWords()).map(toCard);
   const sprint = id === 'sprint';
@@ -798,7 +863,8 @@ function runChallenge(id) {
     wcard.className = 'word-card enter'; setTimeout(() => wcard.classList.remove('enter'), 300);
     $('#word').textContent = w.k;
     $('#word').style.fontSize = w.k.length > 6 ? 'clamp(2.4rem, 9vw, 4rem)' : '';
-    $('#reveal').innerHTML = syllables(w.k).map((p) => `<span><b lang="ja">${p.kana}</b><i>${p.romaji}</i></span>`).join('');
+    $('#reveal').classList.toggle('hide-kana', !!w.reading);
+    $('#reveal').innerHTML = syllables(w.reading || w.k).map((p) => `<span><b lang="ja">${p.kana}</b><i>${p.romaji}</i></span>`).join('');
     $('#meaning').textContent = '';
     input.value = ''; input.disabled = false; input.focus(); $('#note').textContent = '';
     if (!sprint) $('#counter').textContent = `${i + 1} / ${words.length}`;
@@ -818,7 +884,7 @@ function runChallenge(id) {
     results.push({ ...w, ok }); updateLiveSide(results);
     wcard.classList.add(ok ? 'right' : 'wrong');
     $$('#reveal span').forEach((s) => s.classList.add('shown'));
-    $('#meaning').textContent = `${w.emoji} ${w.meaning}`;
+    $('#meaning').textContent = `${w.emoji} ${w.meaning}`.trim();
     $('#note').textContent = ok ? (sprint ? '' : t('+{n} pts', { n: pts })) : given ? t('You typed “{v}” · Press Enter', { v: given }) : t('Press Enter to continue');
     if (sprint) { $('#counter').textContent = t('{n} read', { n: results.filter((r) => r.ok).length }); autoNext = setTimeout(next, ok ? 450 : 1100); }
     else if (ok) autoNext = setTimeout(next, 1100);
@@ -861,7 +927,7 @@ function runChallenge(id) {
     e.preventDefault();
     if (waiting) { if (!sprint && wcard.classList.contains('wrong')) next(); return; }
     const v = input.value.trim(); if (!v) return;
-    answer(isCorrect(v, [words[i].romaji]), v);
+    answer(isCorrect(v, words[i].alts || [words[i].romaji]), v);
   };
   $('#skip').onclick = () => { if (!waiting) answer(false); else if (wcard.classList.contains('wrong')) next(); input.focus(); };
   $('#hintBtn') && ($('#hintBtn').onclick = () => { hint(); input.focus(); });
@@ -948,8 +1014,8 @@ function renderProfile() {
 
     <section class="profile-grid">
       <div class="panel">
-        <div class="panel-head"><h2>${t('Kana mastery')}</h2>
-          <div class="seg small" id="chartTabs"><button data-v="hiragana" aria-pressed="${scriptTab === 'hiragana'}">ひらがな</button><button data-v="katakana" aria-pressed="${scriptTab === 'katakana'}">カタカナ</button></div>
+        <div class="panel-head"><h2 id="chartTitle">${t(scriptTab === 'kanji' ? 'Kanji mastery' : 'Kana mastery')}</h2>
+          <div class="seg small" id="chartTabs"><button data-v="hiragana" aria-pressed="${scriptTab === 'hiragana'}">ひらがな</button><button data-v="katakana" aria-pressed="${scriptTab === 'katakana'}">カタカナ</button><button data-v="kanji" aria-pressed="${scriptTab === 'kanji'}">漢字</button></div>
         </div>
         <div class="kana-chart" id="kanaChart"></div>
         <div class="chart-legend"><span><i class="m-unseen"></i>${t('Not seen')}</span><span><i class="m-learning"></i>${t('Learning')}</span><span><i class="m-familiar"></i>${t('Familiar')}</span><span><i class="m-mastered"></i>${t('Mastered')}</span></div>
@@ -1024,6 +1090,15 @@ function renderProfile() {
   </main>`;
 
   const drawChart = (script) => {
+    $('#chartTitle').textContent = t(script === 'kanji' ? 'Kanji mastery' : 'Kana mastery');
+    if (script === 'kanji') {
+      $('#kanaChart').innerHTML = `<p class="muted small kanji-mastered">${t('{n} of {total} N5 words mastered', { n: masteredCount(u.kanaStats, true), total: ALL_KANJI.length })}</p>` +
+        KANJI_CATEGORIES.map((cat) => `<div class="chart-sep">${t(cat.name)}</div><div class="kanji-row">${cat.words.map(([k]) => {
+          const c = kanjiCard(k); const ks = u.kanaStats[k]; const m = mastery(ks);
+          return `<span class="m-${m}" data-tip="${esc(c.meaning)} · ${ks ? t('{c}/{s} correct', { c: ks.c, s: ks.s }) : t('not seen yet')}"><b lang="ja">${k}</b><small lang="ja">${c.reading}</small></span>`;
+        }).join('')}</div>`).join('');
+      return;
+    }
     $('#kanaChart').innerHTML = GRID.map((row, ri) => `${ri === 11 ? `<div class="chart-sep">${t('Dakuten · Handakuten')}</div>` : ''}<div class="chart-row">${row.map((h) => {
       if (!h) return '<span class="empty"></span>';
       const k = script === 'katakana' ? toKata(h) : h; const ks = u.kanaStats[k]; const m = mastery(ks);

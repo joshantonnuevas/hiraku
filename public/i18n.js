@@ -235,6 +235,19 @@ const JA = {
   'This permanently deletes your account and all progress. This cannot be undone.': 'アカウントとすべての進捗が完全に削除されます。元に戻すことはできません。',
   'Delete forever': '完全に削除', 'Account deleted. さようなら!': 'アカウントを削除しました。さようなら!',
 
+  // ---- N5 kanji
+  'Kanji Words': '漢字の単語', 'Read 10 N5 kanji words and type how they are read.': 'N5の漢字の単語を10個読んで、読み方を入力しよう。',
+  'N5 kanji vocabulary': 'N5 漢字の単語', 'Real JLPT N5 words. Read the kanji, then type its reading or its meaning.': 'JLPT N5 の単語です。漢字を見て、読み方か意味を入力しましょう。',
+  'Topics': 'テーマ', 'Numbers & time': '数字と時間', 'People & family': '人と家族', 'Places & directions': '場所と方角',
+  'Nature, objects & body': '自然・もの・体', 'Verbs': '動詞', 'Adjectives': '形容詞',
+  'Answer with': '答え方', 'Reading': '読み方', 'Meaning': '意味', 'Flip': 'めくる',
+  'Start kanji flashcards →': '漢字カードをはじめる →', '{n} words selected': '{n}語を選択中', 'Pick at least one topic.': 'テーマを1つ以上選んでください。',
+  'Type how the word is read, in romaji. 四 accepts yon or shi.': '読み方をローマ字で入力します。四は yon でも shi でも正解です。',
+  'Type the English meaning. Any listed meaning counts.': '英語の意味を入力します。いくつかある意味のどれでも正解です。',
+  'Flip the card and mark whether you knew it.': 'カードをめくって、わかったかどうかを自分で採点します。',
+  'N5 kanji': 'N5 漢字', 'Type the meaning in English': '英語で意味を入力', 'Kanji mastery': '漢字の習得状況',
+  '{n} of {total} N5 words mastered': 'N5の単語 {total}語中 {n}語をマスター',
+
   // ---- placeholders
   'Enter your email': 'メールアドレスを入力', 'Enter a username': 'ユーザー名を入力', 'Enter your name': '名前を入力',
   'Enter your password': 'パスワードを入力', 'Create a password (6+ characters)': 'パスワードを作成(6文字以上)',
