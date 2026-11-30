@@ -816,3 +816,24 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
 .fancy-cursor.cur-on, .fancy-cursor.cur-on * { cursor: none !important; }
 .fancy-cursor.cur-on.cur-text, .fancy-cursor.cur-on.cur-text * { cursor: auto !important; }
 .fancy-cursor.cur-on :is(input, textarea, [contenteditable="true"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) { cursor: text !important; }
+
+/* ---------------------------------------------------------------- living background (see app.js) */
+#bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+#bg::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(var(--line) 0.6px, transparent 0.6px); background-size: 22px 22px; }
+#bg .glow { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; opacity: .75; will-change: transform; }
+#bg .g1 { left: -20vmax; top: -22vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); animation: bg-drift1 38s ease-in-out infinite alternate; }
+#bg .g2 { right: -24vmax; top: 20vh; background: radial-gradient(closest-side, color-mix(in srgb, var(--indigo) 20%, transparent), transparent); animation: bg-drift2 46s ease-in-out infinite alternate; }
+#bg .g3 { left: 20vw; bottom: -30vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 16%, transparent), transparent); animation: bg-drift3 52s ease-in-out infinite alternate; }
+@keyframes bg-drift1 { to { transform: translate(18vw, 14vh) scale(1.15); } }
+@keyframes bg-drift2 { to { transform: translate(-22vw, 18vh) scale(.9); } }
+@keyframes bg-drift3 { to { transform: translate(16vw, -16vh) scale(1.1); } }
+#bg span { position: absolute; left: var(--x); top: 100%; font-family: var(--font-kana); font-size: var(--s); color: var(--ink); opacity: 0; will-change: transform, opacity;
+  animation: bg-float var(--d) linear var(--w) infinite; }
+@keyframes bg-float {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  12% { opacity: var(--o); }
+  85% { opacity: var(--o); }
+  100% { transform: translateY(calc(-100vh - 6rem)) rotate(var(--r)); opacity: 0; }
+}
+@media (max-width: 820px) { #bg span:nth-child(odd) { display: none; } #bg .glow { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { #bg .glow { animation: none; } #bg span { display: none; } }

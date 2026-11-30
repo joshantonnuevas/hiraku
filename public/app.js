@@ -1427,3 +1427,19 @@ function resizeImage(file, size) {
   const off = () => { if (!fine.matches || calm.matches) { root.classList.remove('fancy-cursor', 'cur-on'); dot.remove(); ring.remove(); } };
   fine.addEventListener?.('change', off); calm.addEventListener?.('change', off);
 })();
+
+// ---------------------------------------------------------------- living background
+// Two soft glows that drift and faint kana that float up behind the page. Only transforms and
+// opacity animate (cheap on phones); fewer kana on small screens; still for reduced motion.
+(function livingBackground() {
+  const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソタチツテト';
+  const bg = document.createElement('div'); bg.id = 'bg'; bg.setAttribute('aria-hidden', 'true');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let html = '<i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i>';
+  for (let i = 0; i < 18; i++) {
+    const dur = rnd(26, 48);
+    html += `<span lang="ja" style="--x:${rnd(2, 96).toFixed(1)}vw;--s:${rnd(1.3, 3.2).toFixed(2)}rem;--d:${dur.toFixed(1)}s;--w:${(-rnd(0, dur)).toFixed(1)}s;--r:${rnd(-40, 40).toFixed(0)}deg;--o:${rnd(0.07, 0.15).toFixed(3)}">${KANA[Math.floor(Math.random() * KANA.length)]}</span>`;
+  }
+  bg.innerHTML = html;
+  document.body.prepend(bg);
+})();
