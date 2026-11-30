@@ -1,0 +1,14 @@
+{
+  "name": "hiraku",
+  "version": "1.0.0",
+  "description": "Hiraku — learn every Hiragana and Katakana character with flashcards, word challenges and streaks.",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "build": "node scripts/build-config.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
