@@ -471,7 +471,7 @@ function renderHome() {
           </div>
         </div>
         <div class="opt"><span class="opt-label">${t('Answer style')}</span>
-          <div class="seg small" data-key="mode"><button data-v="type">${t('⌨️ Type the romaji')}</button><button data-v="flip">${esc(t('🃏 Flip & self-check'))}</button></div>
+          <div class="seg small" data-key="mode"><button data-v="type">${t('⌨️ Type the reading')}</button><button data-v="flip">${esc(t('🃏 Flip & self-check'))}</button></div>
         </div>
         <div class="deck-preview" id="deckPreview" aria-hidden="true"></div>
         <button class="btn primary lg block" id="startCards">${t('Start Flashcards →')}</button>
@@ -518,7 +518,7 @@ function renderHome() {
     </section>
 
     <section>
-      <div class="section-head"><h2>${t('Reading challenges')}</h2><p class="muted">${t('Read the word, type it in romaji.')}</p></div>
+      <div class="section-head"><h2>${t('Reading challenges')}</h2><p class="muted">${t('Read the word, type it in romaji or kana.')}</p></div>
       <div class="challenges">
         ${Object.entries(CHALLENGES).map(([id, c]) => {
           const best = me.best[id];
@@ -549,7 +549,7 @@ function renderHome() {
   $$('.setup .toggle').forEach((b) => b.onclick = () => { config[b.dataset.key] = !config[b.dataset.key]; sync(); });
   sync();
 
-  const HELP = { type: 'Type how the word is read, in romaji. 四 accepts yon or shi.', meaning: 'Type the English meaning. Any listed meaning counts.', flip: 'Flip the card and mark whether you knew it.' };
+  const HELP = { type: 'Type how the word is read, in romaji or kana. 四 accepts yon, shi, よん or し.', meaning: 'Type the English meaning. Any listed meaning counts.', flip: 'Flip the card and mark whether you knew it.' };
   const ksync = () => {
     $$('.seg[data-kkey]').forEach((seg) => $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(String(kconfig[seg.dataset.kkey]) === b.dataset.v))));
     $$('.kanji-cats .toggle').forEach((b) => b.setAttribute('aria-pressed', String(kconfig.cats.includes(b.dataset.cat))));
@@ -740,7 +740,7 @@ function runFlashcards(sess) {
   const { timer, mode, label } = sess;
   const cards = sess.cards.slice(0, 300);
   const typing = mode !== 'flip';
-  const placeholder = t(mode === 'meaning' ? 'Type the meaning in English' : 'Type the romaji');
+  const placeholder = t(mode === 'meaning' ? 'Type the meaning in English' : 'Type in romaji or kana');
   if (!cards.length) return go('#/home');
   app.innerHTML = sessionShell({ label, counter: `1 / ${cards.length}` });
   const stage = $('#stage');
@@ -855,7 +855,7 @@ function runFlashcards(sess) {
       e.preventDefault();
       if (waiting) { if (card.classList.contains('wrong')) next(); return; }
       const v = $('#ans').value.trim(); if (!v) return;
-      const sent = answerText(mode, v);
+      const sent = answerText(mode, v, cards[i].kana);
       answer(gradeItem(KEY.get(cardItem(cards[i])), mode, sent), v, sent);
     };
     $('#idk').onclick = () => { if (!waiting) answer(false); else if (card.classList.contains('wrong')) next(); };
@@ -888,7 +888,7 @@ function runChallenge(id) {
       <div class="meaning" id="meaning"></div>
     </div>
     <div class="timer" id="timer" hidden><i></i></div>
-    <form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('Type the romaji')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji')}"><button class="btn primary">${t('Check')}</button></form>
+    <form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('Type in romaji or kana')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji or kana')}"><button class="btn primary">${t('Check')}</button></form>
     <div class="row-actions">${sprint ? `<button class="link-btn" id="skip">${t('Skip →')}</button>` : `<button class="link-btn" id="hintBtn">${t('💡 Hint (−3)')}</button><button class="link-btn" id="skip">${t('Give up')}</button>`}<span class="muted small" id="note"></span></div>`;
   let i = 0, score = 0, hints = 0, waiting = false, wordStart = 0, autoNext, stopTimer = () => {};
   const results = []; const t0 = Date.now();
@@ -930,7 +930,7 @@ function runChallenge(id) {
     else { input.value = ''; input.placeholder = t('Press Enter to continue'); }
   }
   function next() {
-    clearTimeout(autoNext); i++; input.placeholder = t('Type the romaji');
+    clearTimeout(autoNext); i++; input.placeholder = t('Type in romaji or kana');
     if (i >= words.length) return finish(); show();
   }
   async function finish(early) {
@@ -967,7 +967,7 @@ function runChallenge(id) {
     e.preventDefault();
     if (waiting) { if (!sprint && wcard.classList.contains('wrong')) next(); return; }
     const v = input.value.trim(); if (!v) return;
-    const sent = answerText('type', v);
+    const sent = answerText('type', v, words[i].k);
     answer(gradeItem(KEY.get(words[i].id), 'type', sent), v, sent);
   };
   $('#skip').onclick = () => { if (!waiting) answer(false); else if (wcard.classList.contains('wrong')) next(); input.focus(); };

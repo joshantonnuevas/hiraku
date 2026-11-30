@@ -13,8 +13,16 @@ export const cardItem = (c) => (c.script === 'kanji' ? 'j:' + c.kanji : 'k:' + c
 /** The part of an id that is shown and tracked ('k:あ' → 'あ'). */
 export const itemKey = (id) => id.slice(id.indexOf(':') + 1);
 
+// Readings can be typed in romaji or kana (hiragana or katakana, full- or half-width). Kana is turned into
+// romaji here, so the server grades one form. Typing back the exact kana shown on the card doesn't count.
+const KANA_RUN = /[ぁ-ゖァ-ヺ][ぁ-ゖァ-ヺー]*/g;
 /** What gets sent to the server for an answer: normalized romaji, or a squashed meaning. */
-export const answerText = (mode, input) => (mode === 'meaning' ? squash(input) : normalize(input)).slice(0, 60);
+export function answerText(mode, input, prompt = '') {
+  if (mode === 'meaning') return squash(input).slice(0, 60);
+  const v = String(input).normalize('NFKC').replace(/\s+/g, '');
+  if (prompt && v === prompt) return '';
+  return normalize(v.replace(KANA_RUN, (m) => kanaToRomaji(m))).slice(0, 60);
+}
 
 export function answerKey() {
   const key = new Map();
