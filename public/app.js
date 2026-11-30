@@ -66,6 +66,33 @@ document.addEventListener('mouseover', (e) => {
   tip.style.top = `${r.top + scrollY - tip.offsetHeight - 8}px`;
 });
 
+// ---------------------------------------------------------------- light / dark theme
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+const effectiveTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+const SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+function themeButton(extra = '') {
+  const dark = effectiveTheme() === 'dark';
+  return `<button type="button" class="icon-btn theme-btn ${extra}" data-theme-toggle aria-label="Switch to ${dark ? 'light' : 'dark'} mode" data-tip="${dark ? 'Light' : 'Dark'} mode">${dark ? SUN : MOON}</button>`;
+}
+function setTheme(v) {
+  if (v === 'auto') { delete document.documentElement.dataset.theme; try { localStorage.removeItem('hiraku-theme'); } catch {} }
+  else { document.documentElement.dataset.theme = v; try { localStorage.setItem('hiraku-theme', v); } catch {} }
+  syncTheme();
+}
+function syncTheme() {
+  const dark = effectiveTheme() === 'dark';
+  $$('[data-theme-toggle]').forEach((b) => { b.innerHTML = dark ? SUN : MOON; b.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`); b.dataset.tip = `${dark ? 'Light' : 'Dark'} mode`; });
+  const t = document.documentElement.dataset.theme || 'auto';
+  $$('#themeSeg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === t)));
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-theme-toggle]')) return;
+  setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
+  tip.classList.remove('show');
+});
+darkQuery.addEventListener?.('change', syncTheme);
+
 // ---------------------------------------------------------------- derived stats
 function streaks(activity = {}) {
   const days = Object.keys(activity).filter((k) => activity[k] > 0).sort();
@@ -155,6 +182,7 @@ function topbar(active) {
       <a href="#/profile" class="${active === 'profile' ? 'active' : ''}">Profile</a>
     </nav>
     <div class="topbar-right">
+      ${themeButton()}
       <span class="chip streak-chip ${s.practicedToday ? 'lit' : ''}" data-tip="${s.practicedToday ? 'You practiced today' : 'Practice today to keep your streak'}">🔥 ${s.current}</span>
       <a href="#/profile" class="avatar-link" aria-label="Your profile">${avatar(me, 'sm')}</a>
     </div>
@@ -176,6 +204,7 @@ function renderAuth(mode) {
       </div>
     </aside>
     <main class="auth-main">
+      ${themeButton('floating')}
       <form class="auth-card" id="authForm" novalidate>
         <div class="tabs" role="tablist">
           <a href="#/login" role="tab" aria-selected="${login}" class="${login ? 'active' : ''}">Log in</a>
@@ -217,6 +246,7 @@ function renderAuth(mode) {
       else {
         const r = await be.signUp(body);
         if (r.needsConfirmation) {
+          try { me = await be.signIn(body); toast(`ようこそ, ${me.displayName}! Your journey starts now.`, 'good'); return go('#/home'); } catch {}
           form.innerHTML = `<h1>📬 Check your email</h1><p>We sent a confirmation link to <strong>${esc(body.email)}</strong>. Click it, then come back and log in.</p><a class="btn primary block lg" href="#/login">Go to log in</a>`;
           return;
         }
@@ -381,6 +411,7 @@ function sessionShell({ label, counter }) {
       <button class="icon-btn" id="quit" aria-label="Quit session" data-tip="Quit (Esc)">✕</button>
       <div class="progress"><i id="prog"></i></div>
       <span class="counter" id="counter">${counter}</span>
+      ${themeButton()}
     </div>
     <p class="session-label">${esc(label)}</p>
     <div class="stage" id="stage"></div>
@@ -869,12 +900,7 @@ function renderProfile() {
     catch (ex) { err.textContent = ex.message; }
     btn.disabled = false;
   };
-  $$('#themeSeg button').forEach((b) => b.onclick = () => {
-    const v = b.dataset.v;
-    if (v === 'auto') { delete document.documentElement.dataset.theme; try { localStorage.removeItem('hiraku-theme'); } catch {} }
-    else { document.documentElement.dataset.theme = v; try { localStorage.setItem('hiraku-theme', v); } catch {} }
-    $$('#themeSeg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  });
+  $$('#themeSeg button').forEach((b) => b.onclick = () => setTheme(b.dataset.v));
   $('#logout').onclick = async () => { await be.signOut().catch(() => {}); me = null; go('#/login'); };
   $('#resetBtn').onclick = async () => {
     const pw = await modal({ title: 'Reset all progress?', text: 'Your streak, heatmap, stats and achievements will be cleared. This cannot be undone.', confirm: 'Reset progress', danger: true, password: true });
