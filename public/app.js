@@ -264,6 +264,9 @@ async function checkVersion() {
   } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+// iPhone Safari and in-app browsers can restore a suspended page without a visibility event.
+addEventListener('pageshow', (e) => { if (e.persisted) checkVersion(); });
+addEventListener('focus', () => checkVersion());
 setInterval(checkVersion, 10 * 60 * 1000);
 
 async function render() {
@@ -706,13 +709,22 @@ async function startRun(kind, mode, challengeId, options) {
     async finish() { await chain; return be.finishSession(sid, dateKey()); },
   };
 }
+// "Could not find the function" means this page is older than the database: load the new version once instead of showing the error.
+function reloadIfOutdated(e) {
+  if (!/Could not find the function|schema cache/i.test(e?.message || '')) return false;
+  try { if (sessionStorage.getItem('hiraku-outdated-reload')) return false; sessionStorage.setItem('hiraku-outdated-reload', '1'); } catch { return false; }
+  location.reload(); return true;
+}
 // The server deals; this asks for a deck and shows a short loading state. Returns null (and goes home) if it can't start.
 async function dealRun(route, kind, mode, challengeId, options) {
   app.innerHTML = '<div class="boot"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"></div>';
   try {
+    await checkVersion(); // never start a deck on an outdated page
+    if (stale) { location.reload(); return null; }
     const run = await startRun(kind, mode, challengeId, options);
+    try { sessionStorage.removeItem('hiraku-outdated-reload'); } catch {}
     return location.hash.startsWith(route) ? run : null;
-  } catch (e) { toast(t('Could not start: {msg}', { msg: t(e.message) }), 'bad'); go('#/home'); return null; }
+  } catch (e) { if (reloadIfOutdated(e)) return null; toast(t('Could not start: {msg}', { msg: t(e.message) }), 'bad'); go('#/home'); return null; }
 }
 const WORDS = new Map([...HIRAGANA_WORDS.map((w) => ['hw:' + w[0], w]), ...KATAKANA_WORDS.map((w) => ['kw:' + w[0], w])]);
 const itemCard = (id) => (id.startsWith('j:') ? kanjiCard(id.slice(2)) : id.startsWith('k:') ? cardFor(id.slice(2)) : null);
@@ -728,7 +740,7 @@ async function saveProgress(run) {
     const before = level(me.xp).n; me = r.user;
     if (level(me.xp).n > before) toast(t('Level up! You reached level {n} 🎉', { n: level(me.xp).n }), 'good');
     return r;
-  } catch (e) { toast(t('Could not save progress: {msg}', { msg: t(e.message) }), 'bad'); return { xpGain: 0 }; }
+  } catch (e) { if (reloadIfOutdated(e)) return { xpGain: 0 }; toast(t('Could not save progress: {msg}', { msg: t(e.message) }), 'bad'); return { xpGain: 0 }; }
 }
 
 function verdict(pct) {
