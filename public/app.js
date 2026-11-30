@@ -63,7 +63,9 @@ document.addEventListener('mouseover', (e) => {
   tip.textContent = t.dataset.tip; tip.classList.add('show');
   const r = t.getBoundingClientRect(); const w = tip.offsetWidth;
   tip.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8)}px`;
-  tip.style.top = `${r.top + scrollY - tip.offsetHeight - 8}px`;
+  const above = r.top - tip.offsetHeight - 8;
+  const below = above < 6 || t.closest('.topbar, .session-top');
+  tip.style.top = `${(below ? r.bottom + 8 : above) + scrollY}px`;
 });
 
 // ---------------------------------------------------------------- light / dark theme
@@ -92,6 +94,44 @@ document.addEventListener('click', (e) => {
   tip.classList.remove('show');
 });
 darkQuery.addEventListener?.('change', syncTheme);
+
+// ---------------------------------------------------------------- tips & mini charts
+const TIPS = [
+  ['シ or ツ?', 'Look at the long stroke. In シ (shi) it sweeps up from the bottom left. In ツ (tsu) it falls down from the top. ン (n) and ソ (so) follow the same rule.'],
+  ['Dakuten adds a voice', 'The two little marks ゛ turn k into g, s into z, t into d and h into b: か→が, さ→ざ, た→だ, は→ば.'],
+  ['Handakuten is only for h', 'The small circle ゜ only goes on the h-row and turns it into p: は→ぱ, ひ→ぴ, ふ→ぷ.'],
+  ['Small っ means double', 'A small っ or ッ is a tiny pause that doubles the next consonant: きって is kitte, ロボット is robotto.'],
+  ['Stretch with ー', 'Katakana uses a long dash ー to hold a vowel: コーヒー is koohii (coffee), ケーキ is keeki (cake).'],
+  ['Why two scripts?', 'Hiragana writes native words and grammar endings. Katakana writes loanwords, foreign names and sound effects.'],
+  ['ぬ or め?', 'They look alike, but ぬ (nu) ends with a little loop and め (me) does not.'],
+  ['わ, れ and ね', 'All three share the same left stroke. わ (wa) ends in a curve, れ (re) kicks outward and ね (ne) finishes with a loop.'],
+  ['る or ろ?', 'る (ru) has a loop at the bottom. ろ (ro) stays open.'],
+  ['き or さ?', 'き (ki) has two horizontal strokes, さ (sa) has only one.'],
+  ['Small ゃ ゅ ょ', 'A small ゃ, ゅ or ょ blends with the kana before it into one sound: き + ゃ = きゃ (kya), not ki-ya.'],
+  ['は is sometimes "wa"', 'When は is the topic particle, as in わたしは, it is read "wa". Inside normal words it stays "ha".'],
+  ['を is a particle', 'を almost only appears as the object particle and is usually pronounced simply "o".'],
+  ['Little and often', 'Ten minutes every day beats an hour once a week. That is exactly what your streak is tracking.'],
+  ['Say it out loud', 'Reading each card aloud adds sound memory to visual memory, so the kana sticks faster.'],
+  ['Same sounds, two shapes', 'Every hiragana has a katakana twin with the same sound. Learning them in pairs (か/カ, き/キ) halves the work.'],
+];
+const tipOfDay = () => TIPS[Math.floor(seeded('tip' + dateKey())() * TIPS.length)];
+const tipCard = ([title, body], eyebrow = 'Tip') => `<div class="panel tip-card"><p class="eyebrow">💡 ${eyebrow}</p><h3>${esc(title)}</h3><p class="muted">${esc(body)}</p></div>`;
+
+function weekBars(activity, goal) {
+  const days = [...Array(7)].map((_, i) => addDays(new Date(), i - 6));
+  const counts = days.map((d) => activity[dateKey(d)] || 0);
+  const max = Math.max(goal, ...counts, 1);
+  const total = counts.reduce((a, b) => a + b, 0);
+  return `<div class="panel week">
+    <div class="panel-head"><p class="eyebrow">This week</p><span class="muted small">${fmtNum(total)} reviews</span></div>
+    <div class="bars" style="--g:${goal / max}">
+      ${days.map((d, i) => `<div class="bar-col ${i === 6 ? 'today' : ''}" data-tip="${counts[i]} on ${d.toLocaleDateString(undefined, { weekday: 'long' })}">
+        <div class="bar-track"><i style="height:${(counts[i] / max) * 100}%" class="${counts[i] >= goal ? 'met' : ''}"></i></div>
+        <span>${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>`).join('')}
+      <span class="goal-line" data-tip="Daily goal: ${goal}"></span>
+    </div>
+  </div>`;
+}
 
 // ---------------------------------------------------------------- derived stats
 function streaks(activity = {}) {
@@ -297,6 +337,7 @@ function renderHome() {
         <p class="eyebrow"><span lang="ja">${gJp}</span> · ${gRo}</p>
         <h1>${gEn}, ${esc(me.displayName)}</h1>
         <p class="lead">${sub}</p>
+        <div class="hero-tip"><span class="ht-icon" aria-hidden="true">💡</span><div><strong>Tip of the day · ${esc(tipOfDay()[0])}</strong><p>${esc(tipOfDay()[1])}</p></div></div>
       </div>
       <div class="hero-stats">
         <div class="goal-ring" data-tip="${todayCount} of ${me.dailyGoal} reviews today">
@@ -354,6 +395,7 @@ function renderHome() {
             <button class="btn ghost block" id="drillWeak">Drill these ${weak.length}</button>`
           : `<p class="muted small">Kana you keep missing will show up here so you can drill them. Nothing yet — nice!</p>`}
         </div>
+        ${weekBars(me.activity, me.dailyGoal)}
       </div>
     </section>
 
@@ -406,7 +448,20 @@ function newDeckSession() {
 
 // ---------------------------------------------------------------- shared session pieces
 function sessionShell({ label, counter }) {
-  return `<div class="session">
+  return `<div class="session-layout">
+  <aside class="sess-side" aria-label="Session stats">
+    <div class="panel live">
+      <p class="eyebrow">Live stats</p>
+      <div class="live-grid">
+        <div><strong id="lvOk">0</strong><span>correct</span></div>
+        <div><strong id="lvNo">0</strong><span>missed</span></div>
+        <div><strong id="lvAcc">–</strong><span>accuracy</span></div>
+        <div><strong id="lvTime">0:00</strong><span>elapsed</span></div>
+      </div>
+    </div>
+    ${tipCard(TIPS[Math.floor(Math.random() * TIPS.length)])}
+  </aside>
+  <div class="session">
     <div class="session-top">
       <button class="icon-btn" id="quit" aria-label="Quit session" data-tip="Quit (Esc)">✕</button>
       <div class="progress"><i id="prog"></i></div>
@@ -415,7 +470,30 @@ function sessionShell({ label, counter }) {
     </div>
     <p class="session-label">${esc(label)}</p>
     <div class="stage" id="stage"></div>
+  </div>
+  <aside class="sess-side" aria-label="Recent answers">
+    <div class="panel recent">
+      <p class="eyebrow">Recent answers</p>
+      <ul id="recentList"><li class="muted small empty">Your answers will appear here as you go.</li></ul>
+    </div>
+  </aside>
   </div>`;
+}
+// Updates the live side panels during a session; returns a stop function for the clock.
+function startLiveSide(t0) {
+  const iv = setInterval(() => {
+    const el = $('#lvTime'); if (!el) return clearInterval(iv);
+    const sec = Math.floor((Date.now() - t0) / 1000); el.textContent = `${Math.floor(sec / 60)}:${pad(sec % 60)}`;
+  }, 1000);
+  return () => clearInterval(iv);
+}
+function updateLiveSide(results) {
+  const ok = results.filter((r) => r.ok).length; const no = results.length - ok;
+  if (!$('#lvOk')) return;
+  $('#lvOk').textContent = ok; $('#lvNo').textContent = no;
+  $('#lvAcc').textContent = results.length ? `${Math.round((ok / results.length) * 100)}%` : '–';
+  $('#recentList').innerHTML = results.slice(-8).reverse().map((r) => `<li class="${r.ok ? 'ok' : 'no'}">
+    <span lang="ja">${r.k}</span><span class="r-ro">${r.romaji}</span>${r.meaning ? `<span class="muted small r-me">${esc(r.meaning)}</span>` : ''}<b>${r.ok ? '✓' : '✗'}</b></li>`).join('');
 }
 function startTimer(seconds, el, onDone) {
   if (!seconds) { el.hidden = true; return () => {}; }
@@ -532,7 +610,7 @@ function runFlashcards(sess) {
   function flip() { card.classList.add('flipped'); if (mode === 'flip') { $('#grade').hidden = false; $('#flipBtn').hidden = true; } }
   function record(ok) {
     const c = cards[i];
-    results.push({ k: c.kana, ok, romaji: c.romaji });
+    results.push({ k: c.kana, ok, romaji: c.romaji }); updateLiveSide(results);
     combo = ok ? combo + 1 : 0; bestCombo = Math.max(bestCombo, combo);
     const cb = $('#combo');
     cb.textContent = combo >= 3 ? `${combo} in a row 🔥` : ''; cb.classList.remove('pop'); void cb.offsetWidth; if (combo >= 3) cb.classList.add('pop');
@@ -587,7 +665,8 @@ function runFlashcards(sess) {
     if (ok) { stopTimer(); clearTimeout(autoNext); await finish(true); }
   }
   document.addEventListener('keydown', onKey);
-  cleanup = () => { stopTimer(); clearTimeout(autoNext); document.removeEventListener('keydown', onKey); };
+  const stopSide = startLiveSide(t0);
+  cleanup = () => { stopTimer(); clearTimeout(autoNext); stopSide(); document.removeEventListener('keydown', onKey); };
   $('#quit').onclick = quit;
   if (mode === 'type') {
     $('#ansForm').onsubmit = (e) => {
@@ -653,7 +732,7 @@ function runChallenge(id) {
     let pts = 0;
     if (ok) pts = sprint ? 1 : Math.max(2, 10 + Math.min(5, Math.max(0, Math.round(5 - (secs - 3) * 0.7))) - hints * 3);
     score += pts; $('#score').textContent = score;
-    results.push({ ...w, ok });
+    results.push({ ...w, ok }); updateLiveSide(results);
     wcard.classList.add(ok ? 'right' : 'wrong');
     $$('#reveal span').forEach((s) => s.classList.add('shown'));
     $('#meaning').textContent = `${w.emoji} ${w.meaning}`;
@@ -692,7 +771,8 @@ function runChallenge(id) {
     if (ok) { stopTimer(); clearTimeout(autoNext); await finish(true); }
   }
   document.addEventListener('keydown', onKey);
-  cleanup = () => { stopTimer(); clearTimeout(autoNext); cleanupKeys(); };
+  const stopSide = startLiveSide(t0);
+  cleanup = () => { stopTimer(); clearTimeout(autoNext); stopSide(); cleanupKeys(); };
   $('#quit').onclick = quit;
   $('#ansForm').onsubmit = (e) => {
     e.preventDefault();
@@ -807,10 +887,12 @@ function renderProfile() {
           <ul class="bests">${Object.entries(CHALLENGES).filter(([id]) => id !== 'daily').map(([id, c]) => `<li><span>${c.name}</span><strong>${u.best[id] ? `${u.best[id]} ${id === 'sprint' ? 'words' : 'pts'}` : '—'}</strong></li>`).join('')}
             <li><span>Daily sets completed</span><strong>${new Set(u.history.filter((h) => h.challengeId === 'daily').map((h) => h.date)).size}${u.history.length >= 30 ? '+' : ''}</strong></li></ul>
         </div>
+        ${scriptProgress(u)}
       </div>
     </section>
 
     <section class="profile-grid">
+      <div class="col">
       <div class="panel">
         <div class="panel-head"><h2>Recent sessions</h2></div>
         ${u.history.length ? `<ul class="history">${u.history.slice(0, 8).map((h) => `<li>
@@ -818,6 +900,8 @@ function renderProfile() {
           <div><strong>${esc(h.label || (h.mode === 'challenge' ? 'Challenge' : 'Flashcards'))}</strong><span class="muted small">${timeAgo(h.at)} · ${fmtDuration(h.durationMs)}</span></div>
           <span class="h-score ${h.total && h.correct / h.total >= 0.8 ? 'good' : ''}">${h.correct}/${h.total}</span></li>`).join('')}</ul>`
           : '<p class="muted">No sessions yet. <a href="#/home">Start your first one →</a></p>'}
+        </div>
+        ${studyRhythm(u)}
       </div>
       <div class="panel settings">
         <div class="panel-head"><h2>Settings</h2></div>
@@ -914,6 +998,44 @@ function renderProfile() {
     try { await be.deleteAccount(pw); me = null; toast('Account deleted. さようなら!'); go('#/login'); }
     catch (ex) { toast(ex.message, 'bad'); }
   };
+}
+
+function scriptProgress(u) {
+  const groups = [['Basic', (k) => k.group === 'basic' && !k.yoon], ['Dakuten ゛゜', (k) => k.group !== 'basic' && !k.yoon], ['Combinations', (k) => k.yoon]];
+  const row = (script) => groups.map(([name, f]) => {
+    const list = ALL_HIRAGANA.filter(f).map((k) => (script === 'katakana' ? toKata(k.kana) : k.kana));
+    const m = list.filter((k) => mastery(u.kanaStats[k]) === 'mastered').length;
+    const seen = list.filter((k) => u.kanaStats[k]).length;
+    return `<div class="sp-row"><span>${name}</span><div class="sp-bar" data-tip="${m} mastered · ${seen} seen of ${list.length}"><i class="seen" style="width:${(seen / list.length) * 100}%"></i><i style="width:${(m / list.length) * 100}%"></i></div><b>${m}/${list.length}</b></div>`;
+  }).join('');
+  return `<div class="panel">
+    <div class="panel-head"><h2>Script progress</h2><span class="muted small"><i class="sp-key"></i> mastered <i class="sp-key seen"></i> seen</span></div>
+    <h3 class="sp-title" lang="ja">ひらがな <small>Hiragana</small></h3>${row('hiragana')}
+    <h3 class="sp-title" lang="ja">カタカナ <small>Katakana</small></h3>${row('katakana')}
+  </div>`;
+}
+function studyRhythm(u) {
+  const byDay = Array(7).fill(0);
+  for (const [k, n] of Object.entries(u.activity)) byDay[new Date(k + 'T00:00:00').getDay()] += n;
+  const total = byDay.reduce((a, b) => a + b, 0);
+  const names = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'short' }));
+  const longNames = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'long' }));
+  if (!total) return `<div class="panel"><div class="panel-head"><h2>Study rhythm</h2></div><p class="muted">Once you've practiced on a few days, you'll see which days and times you study best.</p></div>`;
+  const max = Math.max(...byDay); const top = byDay.indexOf(max);
+  const hours = u.history.map((h) => new Date(h.at).getHours());
+  const slot = (h) => (h < 5 ? 'Late night 🌙' : h < 12 ? 'Morning 🌅' : h < 17 ? 'Afternoon ☀️' : h < 21 ? 'Evening 🌆' : 'Night 🌃');
+  const counts = {}; hours.forEach((h) => { counts[slot(h)] = (counts[slot(h)] || 0) + 1; });
+  const fav = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const avgSession = u.stats.sessions ? Math.round(u.stats.reviewed / u.stats.sessions) : 0;
+  return `<div class="panel">
+    <div class="panel-head"><h2>Study rhythm</h2></div>
+    <div class="rhythm">${byDay.map((n, i) => `<div class="rh-col ${i === top ? 'top' : ''}" data-tip="${fmtNum(n)} reviews on ${longNames[i]}s"><div class="bar-track"><i style="height:${(n / max) * 100}%"></i></div><span>${names[i]}</span></div>`).join('')}</div>
+    <div class="rhythm-facts">
+      <div><span class="muted small">Best day</span><strong>${longNames[top]}</strong></div>
+      ${fav ? `<div><span class="muted small">Favorite time</span><strong>${fav}</strong></div>` : ''}
+      <div><span class="muted small">Avg. per session</span><strong>${avgSession} reviews</strong></div>
+    </div>
+  </div>`;
 }
 
 function resizeImage(file, size) {
