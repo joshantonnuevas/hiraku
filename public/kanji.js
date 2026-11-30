@@ -5,23 +5,23 @@
 import { kanaToRomaji, normalize } from './kana.js';
 
 export const KANJI_CATEGORIES = [
-  { id: 'numbers', name: 'Numbers & time', icon: '一', words: [
+  { id: 'numbers', name: 'Numbers & Time', icon: '一', words: [
     ['一', 'いち', 'one'], ['二', 'に', 'two'], ['三', 'さん', 'three'], ['四', 'よん/し', 'four'], ['五', 'ご', 'five'],
     ['六', 'ろく', 'six'], ['七', 'なな/しち', 'seven'], ['八', 'はち', 'eight'], ['九', 'きゅう/く', 'nine'], ['十', 'じゅう', 'ten'],
     ['百', 'ひゃく', 'hundred'], ['千', 'せん', 'thousand'], ['万', 'まん', 'ten thousand'], ['今', 'いま', 'now'],
     ['今日', 'きょう', 'today'], ['明日', 'あした', 'tomorrow'], ['毎日', 'まいにち', 'every day'], ['時', 'とき', 'time'],
   ] },
-  { id: 'people', name: 'People & family', icon: '人', words: [
+  { id: 'people', name: 'People & Family', icon: '人', words: [
     ['人', 'ひと', 'person'], ['男', 'おとこ', 'man'], ['女', 'おんな', 'woman'], ['子供', 'こども', 'child'],
     ['父', 'ちち', '(my) father'], ['母', 'はは', '(my) mother'], ['兄', 'あに', '(my) older brother'], ['姉', 'あね', '(my) older sister'],
     ['友達', 'ともだち', 'friend'], ['先生', 'せんせい', 'teacher'],
   ] },
-  { id: 'places', name: 'Places & directions', icon: '駅', words: [
+  { id: 'places', name: 'Places & Directions', icon: '駅', words: [
     ['家', 'いえ', 'house, home'], ['学校', 'がっこう', 'school'], ['会社', 'かいしゃ', 'company'], ['駅', 'えき', 'station'],
     ['店', 'みせ', 'shop, store'], ['上', 'うえ', 'above, up'], ['下', 'した', 'below, under'], ['中', 'なか', 'inside'],
     ['外', 'そと', 'outside'], ['東', 'ひがし', 'east'], ['西', 'にし', 'west'], ['南', 'みなみ', 'south'], ['北', 'きた', 'north'],
   ] },
-  { id: 'nature', name: 'Nature, objects & body', icon: '山', words: [
+  { id: 'nature', name: 'Nature, Objects & Body', icon: '山', words: [
     ['山', 'やま', 'mountain'], ['川', 'かわ', 'river'], ['水', 'みず', 'water'], ['火', 'ひ', 'fire'], ['木', 'き', 'tree'],
     ['天', 'てん', 'sky, heavens'], ['雨', 'あめ', 'rain'], ['車', 'くるま', 'car'], ['電車', 'でんしゃ', 'train'], ['本', 'ほん', 'book'],
     ['目', 'め', 'eye'], ['耳', 'みみ', 'ear'], ['口', 'くち', 'mouth'], ['手', 'て', 'hand'], ['足', 'あし', 'foot, leg'],

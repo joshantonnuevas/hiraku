@@ -81,7 +81,7 @@ const SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke=
 const MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
 function themeButton(extra = '') {
   const dark = effectiveTheme() === 'dark';
-  return `<button type="button" class="icon-btn theme-btn ${extra}" data-theme-toggle aria-label="${t(dark ? 'Switch to light mode' : 'Switch to dark mode')}" data-tip="${t(dark ? 'Light mode' : 'Dark mode')}">${dark ? SUN : MOON}</button>`;
+  return `<button type="button" class="icon-btn theme-btn ${extra}" data-theme-toggle aria-label="${t(dark ? 'Switch to light mode' : 'Switch to dark mode')}" data-tip="${t(dark ? 'Light Mode' : 'Dark Mode')}">${dark ? SUN : MOON}</button>`;
 }
 function setTheme(v) {
   if (v === 'auto') { delete document.documentElement.dataset.theme; try { localStorage.removeItem('hiraku-theme'); } catch {} }
@@ -90,7 +90,7 @@ function setTheme(v) {
 }
 function syncTheme() {
   const dark = effectiveTheme() === 'dark';
-  $$('[data-theme-toggle]').forEach((b) => { b.innerHTML = dark ? SUN : MOON; b.setAttribute('aria-label', t(dark ? 'Switch to light mode' : 'Switch to dark mode')); b.dataset.tip = t(dark ? 'Light mode' : 'Dark mode'); });
+  $$('[data-theme-toggle]').forEach((b) => { b.innerHTML = dark ? SUN : MOON; b.setAttribute('aria-label', t(dark ? 'Switch to light mode' : 'Switch to dark mode')); b.dataset.tip = t(dark ? 'Light Mode' : 'Dark Mode'); });
   const cur = document.documentElement.dataset.theme || 'auto';
   $$('#themeSeg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === cur)));
 }
@@ -156,7 +156,7 @@ function weekBars(activity, goal) {
   const met = counts.filter((n) => n >= goal).length;
   const pct = (n) => Math.min(100, (n / max) * 100);
   return `<div class="panel week">
-    <div class="panel-head"><p class="eyebrow">${t('This week')}</p><span class="muted small">${t(total === 1 ? '{n} review' : '{n} reviews', { n: fmtNum(total) })} <span class="wk-key"></span> ${t('goal {n}', { n: goal })}</span></div>
+    <div class="panel-head"><p class="eyebrow">${t('This Week')}</p><span class="muted small">${t(total === 1 ? '{n} review' : '{n} reviews', { n: fmtNum(total) })} <span class="wk-key"></span> ${t('goal {n}', { n: goal })}</span></div>
     <div class="wk-plot">
       <div class="wk-area">
         <div class="wk-goal" style="bottom:${pct(goal)}%"></div>
@@ -170,9 +170,9 @@ function weekBars(activity, goal) {
     </div>
     <div class="wk-labels">${days.map((d, i) => `<span class="${i === 6 ? 'today' : ''}">${i === 6 ? t('Today') : d.toLocaleDateString(locale(), { weekday: 'short' })}</span>`).join('')}</div>
     <div class="wk-facts">
-      <div><strong>${active}/7</strong><span>${t('Days practiced')}</span></div>
+      <div><strong>${active}/7</strong><span>${t('Days Practiced')}</span></div>
       <div><strong>${met}</strong><span>${t('Goal met')}</span></div>
-      <div><strong>${fmtNum(Math.round(total / 7))}</strong><span>${t('Daily average')}</span></div>
+      <div><strong>${fmtNum(Math.round(total / 7))}</strong><span>${t('Daily Average')}</span></div>
     </div>
   </div>`;
 }
@@ -297,12 +297,12 @@ function topbar(active) {
         <button type="button" class="avatar-link" id="userMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="${t('Account menu')}">${avatar(me, 'sm')}</button>
         <div class="menu" id="userMenu" role="menu" hidden>
           <div class="menu-head">${avatar(me, 'sm')}<div><strong>${esc(me.displayName)}</strong><span>@${esc(me.username)}${me.email ? ` · ${esc(me.email)}` : ''}</span></div></div>
-          <a role="menuitem" href="#/profile" data-menu-close><span aria-hidden="true">👤</span>${t('View profile')}</a>
+          <a role="menuitem" href="#/profile" data-menu-close><span aria-hidden="true">👤</span>${t('View Profile')}</a>
           <a role="menuitem" href="#/profile" data-menu-settings><span aria-hidden="true">⚙️</span>${t('Settings')}</a>
           <a role="menuitem" href="#/home" data-menu-close><span aria-hidden="true">📚</span>${t('Practice')}</a>
           <button type="button" role="menuitem" data-lang-toggle><span aria-hidden="true">🌐</span>${lang === 'ja' ? 'English' : '日本語'}</button>
           <hr>
-          <button type="button" role="menuitem" class="danger-item" data-logout><span aria-hidden="true">↪</span>${t('Log out')}</button>
+          <button type="button" role="menuitem" class="danger-item" data-logout><span aria-hidden="true">↪</span>${t('Log Out')}</button>
         </div>
       </div>
     </div>
@@ -365,23 +365,23 @@ function renderAuth(mode) {
       <form class="auth-card" id="authForm" novalidate>
         <div class="tabs" role="tablist">
           <a href="#/login" role="tab" aria-selected="${login}" class="${login ? 'active' : ''}">${t('Log in')}</a>
-          <a href="#/register" role="tab" aria-selected="${!login}" class="${!login ? 'active' : ''}">${t('Create account')}</a>
+          <a href="#/register" role="tab" aria-selected="${!login}" class="${!login ? 'active' : ''}">${t('Create Account')}</a>
         </div>
-        <h1>${t(login ? 'ようこそ! Welcome' : 'はじめまして! Nice to meet you')}</h1>
+        <h1>${t(login ? 'ようこそ! Welcome' : 'はじめまして! Nice to Meet You')}</h1>
         <p class="muted">${t(login ? 'Log in to start learning.' : 'Create a free account to track your progress.')}</p>
         <label class="field"><span>${t('Email')}</span><input name="email" type="email" autocomplete="email" required placeholder="${t('Enter your email')}"></label>
         ${login ? '' : `<div class="field-row">
           <label class="field"><span>${t('Username')}</span><input name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="${t('Enter a username')}"></label>
-          <label class="field"><span>${t('Display name')} <em>${t('(optional)')}</em></span><input name="displayName" maxlength="40" placeholder="${t('Enter your name')}"></label>
+          <label class="field"><span>${t('Display Name')} <em>${t('(optional)')}</em></span><input name="displayName" maxlength="40" placeholder="${t('Enter your name')}"></label>
         </div>`}
         <label class="field"><span>${t('Password')}</span>
           <div class="pw"><input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" required ${login ? '' : 'minlength="8"'} placeholder="${t(login ? 'Enter your password' : 'Create a password (8+ characters)')}"><button type="button" class="pw-toggle" aria-label="${t('Show password')}">👁</button></div>
         </label>
-        ${login ? '' : `<label class="field"><span>${t('Confirm password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your password')}"></label>`}
+        ${login ? '' : `<label class="field"><span>${t('Confirm Password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your password')}"></label>`}
         <p class="form-error" id="authError" role="alert"></p>
         ${be.kind === 'demo' ? `<p class="demo-note">${t('Demo mode: accounts are saved in this browser only. Add your Supabase keys to go live.')}</p>` : ''}
-        <button class="btn primary block lg">${t(login ? 'Log in' : 'Start learning')}</button>
-        <p class="muted small center">${login ? `${t('New here?')} <a href="#/register">${t('Create an account')}</a>` : `${t('Already have an account?')} <a href="#/login">${t('Log in')}</a>`}</p>
+        <button class="btn primary block lg">${t(login ? 'Log in' : 'Start Learning')}</button>
+        <p class="muted small center">${login ? `${t('New here?')} <a href="#/register">${t('Create an Account')}</a>` : `${t('Already have an account?')} <a href="#/login">${t('Log in')}</a>`}</p>
       </form>
     </main>
   </div>`;
@@ -404,7 +404,7 @@ function renderAuth(mode) {
         const r = await be.signUp(body);
         if (r.needsConfirmation) {
           try { me = await be.signIn(body); toast(t('ようこそ, {name}! Your journey starts now.', { name: me.displayName }), 'good'); return go('#/home'); } catch {}
-          form.innerHTML = `<h1>${t('📬 Check your email')}</h1><p>${t('We sent a confirmation link to {email}. Click it, then come back and log in.', { email: `<strong>${esc(body.email)}</strong>` })}</p><a class="btn primary block lg" href="#/login">${t('Go to log in')}</a>`;
+          form.innerHTML = `<h1>${t('📬 Check Your Email')}</h1><p>${t('We sent a confirmation link to {email}. Click it, then come back and log in.', { email: `<strong>${esc(body.email)}</strong>` })}</p><a class="btn primary block lg" href="#/login">${t('Go to Log In')}</a>`;
           return;
         }
         me = r.user;
@@ -455,7 +455,7 @@ function renderHome() {
         <p class="eyebrow"><span lang="ja">${gJp}</span> · ${gRo}</p>
         <h1>${t('{greet}, {name}', { greet: t(gEn), name: esc(me.displayName) })}</h1>
         <p class="lead">${sub}</p>
-        <div class="hero-tip"><span class="ht-icon" aria-hidden="true">💡</span><div><strong>${t('Tip of the day')} · ${esc(t(tipOfDay()[0]))}</strong><p>${esc(t(tipOfDay()[1]))}</p></div></div>
+        <div class="hero-tip"><span class="ht-icon" aria-hidden="true">💡</span><div><strong>${t('Tip of the Day')} · ${esc(t(tipOfDay()[0]))}</strong><p>${esc(t(tipOfDay()[1]))}</p></div></div>
       </div>
       <div class="hero-stats">
         <div class="goal-ring" data-tip="${t('{n} of {goal} reviews today', { n: todayCount, goal: me.dailyGoal })}">
@@ -463,7 +463,7 @@ function renderHome() {
           <div><strong>${todayCount}</strong><span>${t('/ {n} today', { n: me.dailyGoal })}</span></div>
         </div>
         <div class="mini-stats">
-          <div><span class="big">🔥 ${s.current}</span><span>${t('Day streak')}</span></div>
+          <div><span class="big">🔥 ${s.current}</span><span>${t('Day Streak')}</span></div>
           <div><span class="big">Lv ${lv.n}</span><span>${levelTitle(lv.n)}</span><div class="bar"><i style="width:${(lv.into / lv.need) * 100}%"></i></div></div>
         </div>
       </div>
@@ -487,15 +487,15 @@ function renderHome() {
           </div>
         </div>
         <div class="opt-row">
-          <div class="opt"><span class="opt-label">${t('Timer per card')}</span>
+          <div class="opt"><span class="opt-label">${t('Timer per Card')}</span>
             <div class="seg small" data-key="timer"><button data-v="0">${t('Off')}</button>${[3, 5, 10].map((n) => `<button data-v="${n}">${t('{s}s', { s: n })}</button>`).join('')}</div>
           </div>
           <div class="opt"><span class="opt-label">${t('Cards')}</span>
             <div class="seg small" data-key="count"><button data-v="10">10</button><button data-v="20">20</button><button data-v="50">50</button><button data-v="999">${t('All')}</button></div>
           </div>
         </div>
-        <div class="opt"><span class="opt-label">${t('Answer style')}</span>
-          <div class="seg small" data-key="mode"><button data-v="type">${t('⌨️ Type the reading')}</button><button data-v="flip">${esc(t('🃏 Flip & self-check'))}</button></div>
+        <div class="opt"><span class="opt-label">${t('Answer Style')}</span>
+          <div class="seg small" data-key="mode"><button data-v="type">${t('⌨️ Type the Reading')}</button><button data-v="flip">${esc(t('🃏 Flip & Self-Check'))}</button></div>
         </div>
         <div class="deck-preview" id="deckPreview" aria-hidden="true"></div>
         <button class="btn primary lg block" id="startCards">${t('Start Flashcards →')}</button>
@@ -503,14 +503,14 @@ function renderHome() {
 
       <div class="side-col">
         <div class="panel wotd">
-          <p class="eyebrow">${t('Word of the day')}</p>
+          <p class="eyebrow">${t('Word of the Day')}</p>
           <div class="wotd-word" lang="ja">${wotd[0]}</div>
-          <details><summary>${t('Reveal reading')}</summary><p><strong>${kanaToRomaji(wotd[0])}</strong> · ${esc(wotd[1])} ${wotd[2]}</p></details>
+          <details><summary>${t('Reveal Reading')}</summary><p><strong>${kanaToRomaji(wotd[0])}</strong> · ${esc(wotd[1])} ${wotd[2]}</p></details>
         </div>
         <div class="panel weak">
-          <p class="eyebrow">${t('Trouble spots')}</p>
+          <p class="eyebrow">${t('Trouble Spots')}</p>
           ${weak.length ? `<div class="weak-kana">${weak.map((k) => `<span lang="ja" data-tip="${t('{n}% correct', { n: (me.kanaStats[k].c / me.kanaStats[k].s * 100).toFixed(0) })}">${k}</span>`).join('')}</div>
-            <button class="btn ghost block" id="drillWeak">${t('Drill these {n}', { n: weak.length })}</button>`
+            <button class="btn ghost block" id="drillWeak">${t('Drill These {n}', { n: weak.length })}</button>`
           : `<p class="muted small">${t('Kana you keep missing will show up here so you can drill them. Nothing yet — nice!')}</p>`}
         </div>
         ${weekBars(me.activity, me.dailyGoal)}
@@ -529,7 +529,7 @@ function renderHome() {
             <p class="muted small kanji-mode-help" id="kanjiHelp"></p>
           </div>
           <div class="opt-row">
-            <div class="opt"><span class="opt-label">${t('Timer per card')}</span>
+            <div class="opt"><span class="opt-label">${t('Timer per Card')}</span>
               <div class="seg small" data-kkey="timer"><button data-v="0">${t('Off')}</button>${[5, 10].map((n) => `<button data-v="${n}">${t('{s}s', { s: n })}</button>`).join('')}</div>
             </div>
             <div class="opt"><span class="opt-label">${t('Cards')}</span>
@@ -542,11 +542,11 @@ function renderHome() {
     </section>
 
     <section>
-      <div class="section-head"><h2>${t('Reading challenges')}</h2><p class="muted">${t('Read the word, type it in romaji or kana.')}</p></div>
+      <div class="section-head"><h2>${t('Reading Challenges')}</h2><p class="muted">${t('Read the word, type it in romaji or kana.')}</p></div>
       <div class="challenges">
         ${Object.entries(CHALLENGES).map(([id, c]) => {
           const best = me.best[id];
-          const badge = id === 'daily' ? (dailyDone ? `<span class="badge done">${t('✓ Done today')}</span>` : `<span class="badge new">${t('New')}</span>`)
+          const badge = id === 'daily' ? (dailyDone ? `<span class="badge done">${t('✓ Done Today')}</span>` : `<span class="badge new">${t('New')}</span>`)
             : best ? `<span class="badge">${t(id === 'sprint' ? 'Best {n} words' : 'Best {n} pts', { n: best })}</span>` : '';
           return `<a class="challenge ${c.cls}" href="#/challenge/${id}">
             <span class="ch-jp" lang="ja" aria-hidden="true">${c.jp}</span>
@@ -597,7 +597,7 @@ function renderHome() {
   const dw = $('#drillWeak');
   if (dw) dw.onclick = () => {
     const cards = shuffle([...weak, ...weak].map(anyCard).filter(Boolean));
-    pending = { type: 'cards', cards, timer: 0, mode: 'type', label: t('Trouble spots drill') };
+    pending = { type: 'cards', cards, timer: 0, mode: 'type', label: t('Trouble Spots Drill') };
     go('#/flashcards');
   };
 }
@@ -619,9 +619,9 @@ function newDeckSession() {
 // ---------------------------------------------------------------- shared session pieces
 function sessionShell({ label, counter }) {
   return `<div class="session-layout">
-  <aside class="sess-side" aria-label="${t('Session stats')}">
+  <aside class="sess-side" aria-label="${t('Session Stats')}">
     <div class="panel live">
-      <p class="eyebrow">${t('Live stats')}</p>
+      <p class="eyebrow">${t('Live Stats')}</p>
       <div class="live-grid">
         <div><strong id="lvOk">0</strong><span>${t('Correct')}</span></div>
         <div><strong id="lvNo">0</strong><span>${t('Missed')}</span></div>
@@ -633,7 +633,7 @@ function sessionShell({ label, counter }) {
   </aside>
   <div class="session">
     <div class="session-top">
-      <button class="icon-btn" id="quit" aria-label="${t('Quit session')}" data-tip="${t('Quit (Esc)')}">${CLOSE_ICON}</button>
+      <button class="icon-btn" id="quit" aria-label="${t('Quit Session')}" data-tip="${t('Quit (Esc)')}">${CLOSE_ICON}</button>
       <div class="progress"><i id="prog"></i></div>
       <span class="counter" id="counter">${counter}</span>
       ${themeButton()}
@@ -641,9 +641,9 @@ function sessionShell({ label, counter }) {
     <p class="session-label">${esc(label)}</p>
     <div class="stage" id="stage"></div>
   </div>
-  <aside class="sess-side" aria-label="${t('Recent answers')}">
+  <aside class="sess-side" aria-label="${t('Recent Answers')}">
     <div class="panel recent">
-      <p class="eyebrow">${t('Recent answers')}</p>
+      <p class="eyebrow">${t('Recent Answers')}</p>
       <ul id="recentList"><li class="muted small empty">${t('Your answers will appear here as you go.')}</li></ul>
     </div>
   </aside>
@@ -680,7 +680,7 @@ function startTimer(seconds, el, onDone) {
 }
 async function confirmQuit(answered) {
   if (!answered) return go('#/home');
-  if (await modal({ title: t('Quit this session?'), text: t('Your answers so far will still be saved to your progress.'), confirm: t('Quit and save') })) return true;
+  if (await modal({ title: t('Quit this session?'), text: t('Your answers so far will still be saved to your progress.'), confirm: t('Quit and Save') })) return true;
   return false;
 }
 
@@ -743,10 +743,10 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, ac
     <div class="sum-stats">
       ${extraStats.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('')}
       <div><strong>${fmtDuration(durationMs)}</strong><span>${t('Time')}</span></div>
-      <div><strong>+${xpGain || 0}</strong><span>${t('XP earned')}</span></div>
+      <div><strong>+${xpGain || 0}</strong><span>${t('XP Earned')}</span></div>
     </div>
-    ${wordMode ? `<div class="vocab"><h3>${t('Words you read')}</h3><ul>${results.map((r) => `<li class="${r.ok ? 'ok' : 'no'}"><span lang="ja">${r.k}</span><span>${r.romaji}</span><span class="muted">${r.emoji || ''} ${esc(r.meaning)}</span></li>`).join('')}</ul></div>`
-      : missed.length ? `<div class="missed"><h3>${t('Review these')}</h3><div class="missed-grid">${missed.map((r) => `<div><span lang="ja">${r.k}</span><small>${r.romaji}</small></div>`).join('')}</div></div>`
+    ${wordMode ? `<div class="vocab"><h3>${t('Words You Read')}</h3><ul>${results.map((r) => `<li class="${r.ok ? 'ok' : 'no'}"><span lang="ja">${r.k}</span><span>${r.romaji}</span><span class="muted">${r.emoji || ''} ${esc(r.meaning)}</span></li>`).join('')}</ul></div>`
+      : missed.length ? `<div class="missed"><h3>${t('Review These')}</h3><div class="missed-grid">${missed.map((r) => `<div><span lang="ja">${r.k}</span><small>${r.romaji}</small></div>`).join('')}</div></div>`
       : `<p class="muted">${t("You didn't miss a single one. 🎯")}</p>`}
     <div class="sum-actions">${actions.map((a, i) => `<button class="btn ${i === 0 ? 'primary' : 'ghost'}" data-a="${i}">${a.label}</button>`).join('')}</div>
   </div>`;
@@ -783,8 +783,8 @@ function runFlashcards(sess) {
       ${typing
         ? `<form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${placeholder}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${placeholder}"><button class="btn primary">${t('Check')}</button></form>
            <div class="row-actions"><button class="link-btn" id="idk">${t("I don't know")}</button><span class="muted small" id="hint"></span></div>`
-        : `<div class="grade" id="grade" hidden><button class="btn bad" id="miss">${t('✗ Missed')} <kbd>1</kbd></button><button class="btn good" id="got">${t('✓ Got it')} <kbd>2</kbd></button></div>
-           <button class="btn primary" id="flipBtn">${t('Flip card')} <kbd>Space</kbd></button>`}
+        : `<div class="grade" id="grade" hidden><button class="btn bad" id="miss">${t('✗ Missed')} <kbd>1</kbd></button><button class="btn good" id="got">${t('✓ Got It')} <kbd>2</kbd></button></div>
+           <button class="btn primary" id="flipBtn">${t('Flip Card')} <kbd>Space</kbd></button>`}
     </div>`;
   const card = $('#card');
 
@@ -851,11 +851,11 @@ function runFlashcards(sess) {
     if (early && location.hash !== '#/flashcards') return;
     const missed = results.filter((x) => !x.ok).map((x) => anyCard(x.k)).filter(Boolean);
     const actions = [];
-    if (missed.length) actions.push({ label: t('Practice {n} missed', { n: missed.length }), run: () => { pending = { type: 'cards', kind: sess.kind, cards: shuffle(missed), timer, mode, label: t('Missed cards') }; go('#/flashcards'); } });
-    actions.push({ label: t('New round'), run: () => { pending = sess.kind === 'kanji' ? newKanjiSession() : newDeckSession(); go('#/flashcards'); } });
+    if (missed.length) actions.push({ label: t('Practice {n} Missed', { n: missed.length }), run: () => { pending = { type: 'cards', kind: sess.kind, cards: shuffle(missed), timer, mode, label: t('Missed Cards') }; go('#/flashcards'); } });
+    actions.push({ label: t('New Round'), run: () => { pending = sess.kind === 'kanji' ? newKanjiSession() : newDeckSession(); go('#/flashcards'); } });
     actions.push({ label: t('Home'), run: () => go('#/home') });
     renderSummary({ title: label, results, durationMs, xpGain: r.xpGain, actions,
-      extraStats: [[r.bestCombo ?? bestCombo, t('Best combo')], [esc(fmtDuration(durationMs / results.length)), t('Per card')]] });
+      extraStats: [[r.bestCombo ?? bestCombo, t('Best Combo')], [esc(fmtDuration(durationMs / results.length)), t('Per Card')]] });
   }
   function onKey(e) {
     if (document.querySelector('.modal-wrap')) return;
@@ -913,7 +913,7 @@ function runChallenge(id) {
     </div>
     <div class="timer" id="timer" hidden><i></i></div>
     <form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('Type in romaji or kana')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji or kana')}"><button class="btn primary">${t('Check')}</button></form>
-    <div class="row-actions">${sprint ? `<button class="link-btn" id="skip">${t('Skip →')}</button>` : `<button class="link-btn" id="hintBtn">${t('💡 Hint (−3)')}</button><button class="link-btn" id="skip">${t('Give up')}</button>`}<span class="muted small" id="note"></span></div>`;
+    <div class="row-actions">${sprint ? `<button class="link-btn" id="skip">${t('Skip →')}</button>` : `<button class="link-btn" id="hintBtn">${t('💡 Hint (−3)')}</button><button class="link-btn" id="skip">${t('Give Up')}</button>`}<span class="muted small" id="note"></span></div>`;
   let i = 0, score = 0, hints = 0, waiting = false, wordStart = 0, autoNext, stopTimer = () => {};
   const results = []; const t0 = Date.now();
   const wcard = $('#wcard'), input = $('#ans');
@@ -969,9 +969,9 @@ function runChallenge(id) {
     if (early && !location.hash.startsWith('#/challenge')) return;
     renderSummary({
       title: t(def.name), results, durationMs, xpGain: r.xpGain, newBest: r.newBest, wordMode: true,
-      extraStats: [[finalScore, t(sprint ? 'Words read' : 'Points')], [me.best[id] || finalScore, t('Personal best')]],
+      extraStats: [[finalScore, t(sprint ? 'Words Read' : 'Points')], [me.best[id] || finalScore, t('Personal Best')]],
       actions: [
-        ...(id === 'daily' ? [] : [{ label: t('Play again'), run: () => go('#/challenge/' + id) }]),
+        ...(id === 'daily' ? [] : [{ label: t('Play Again'), run: () => go('#/challenge/' + id) }]),
         { label: t('Home'), run: () => go('#/home') },
       ],
     });
@@ -1055,7 +1055,7 @@ function renderProfile() {
     <section class="panel profile-head">
       <div class="avatar-edit">
         ${avatar(u, 'xl')}
-        <label class="avatar-btn" data-tip="${t('Change photo')}">📷<input type="file" id="photo" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <label class="avatar-btn" data-tip="${t('Change Photo')}">📷<input type="file" id="photo" accept="image/png,image/jpeg,image/webp" hidden></label>
       </div>
       <div class="who">
         <h1>${esc(u.displayName)}</h1>
@@ -1069,21 +1069,21 @@ function renderProfile() {
     </section>
 
     <section class="stat-tiles">
-      <div class="tile fire"><span class="t-icon">🔥</span><strong>${s.current}</strong><span>${t('Current streak')}</span></div>
-      <div class="tile"><span class="t-icon">🏔️</span><strong>${s.longest}</strong><span>${t('Longest streak')}</span></div>
-      <div class="tile"><span class="t-icon">🃏</span><strong>${fmtNum(reviews(u))}</strong><span>${t('Total reviews')}</span></div>
+      <div class="tile fire"><span class="t-icon">🔥</span><strong>${s.current}</strong><span>${t('Current Streak')}</span></div>
+      <div class="tile"><span class="t-icon">🏔️</span><strong>${s.longest}</strong><span>${t('Longest Streak')}</span></div>
+      <div class="tile"><span class="t-icon">🃏</span><strong>${fmtNum(reviews(u))}</strong><span>${t('Total Reviews')}</span></div>
       <div class="tile"><span class="t-icon">🎯</span><strong>${acc}%</strong><span>${t('Accuracy')}</span></div>
-      <div class="tile"><span class="t-icon">⏳</span><strong>${fmtDuration(u.stats.timeMs, true)}</strong><span>${t('Time studied')}</span></div>
-      <div class="tile"><span class="t-icon" lang="ja">字</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><span>${t('Kana mastered')}</span></div>
+      <div class="tile"><span class="t-icon">⏳</span><strong>${fmtDuration(u.stats.timeMs, true)}</strong><span>${t('Time Studied')}</span></div>
+      <div class="tile"><span class="t-icon" lang="ja">字</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><span>${t('Kana Mastered')}</span></div>
     </section>
 
     <section class="profile-grid">
       <div class="panel">
-        <div class="panel-head"><h2 id="chartTitle">${t(scriptTab === 'kanji' ? 'Kanji mastery' : 'Kana mastery')}</h2>
+        <div class="panel-head"><h2 id="chartTitle">${t(scriptTab === 'kanji' ? 'Kanji Mastery' : 'Kana Mastery')}</h2>
           <div class="seg small" id="chartTabs"><button data-v="hiragana" aria-pressed="${scriptTab === 'hiragana'}">ひらがな</button><button data-v="katakana" aria-pressed="${scriptTab === 'katakana'}">カタカナ</button><button data-v="kanji" aria-pressed="${scriptTab === 'kanji'}">漢字</button></div>
         </div>
         <div class="kana-chart" id="kanaChart"></div>
-        <div class="chart-legend"><span><i class="m-unseen"></i>${t('Not seen')}</span><span><i class="m-learning"></i>${t('Learning')}</span><span><i class="m-familiar"></i>${t('Familiar')}</span><span><i class="m-mastered"></i>${t('Mastered')}</span></div>
+        <div class="chart-legend"><span><i class="m-unseen"></i>${t('Not Seen')}</span><span><i class="m-learning"></i>${t('Learning')}</span><span><i class="m-familiar"></i>${t('Familiar')}</span><span><i class="m-mastered"></i>${t('Mastered')}</span></div>
       </div>
       <div class="col">
         <div class="panel">
@@ -1091,9 +1091,9 @@ function renderProfile() {
           <div class="achievements">${ACHIEVEMENTS.map((a) => { const on = unlocked.includes(a); return `<div class="ach ${on ? 'on' : ''}" data-tip="${esc(t(a.desc))}${on ? ' ✓' : ''}"><span lang="ja">${a.icon}</span><small>${t(a.name)}</small></div>`; }).join('')}</div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h2>${t('Personal bests')}</h2></div>
+          <div class="panel-head"><h2>${t('Personal Bests')}</h2></div>
           <ul class="bests">${Object.entries(CHALLENGES).filter(([id]) => id !== 'daily').map(([id, c]) => `<li><span>${t(c.name)}</span><strong>${u.best[id] ? t(id === 'sprint' ? '{n} words' : '{n} pts', { n: u.best[id] }) : '—'}</strong></li>`).join('')}
-            <li><span>${t('Daily sets completed')}</span><strong>${new Set(u.history.filter((h) => h.challengeId === 'daily').map((h) => h.date)).size}${u.history.length >= 30 ? '+' : ''}</strong></li></ul>
+            <li><span>${t('Daily Sets Completed')}</span><strong>${new Set(u.history.filter((h) => h.challengeId === 'daily').map((h) => h.date)).size}${u.history.length >= 30 ? '+' : ''}</strong></li></ul>
         </div>
         ${streakCard(u)}
       </div>
@@ -1101,7 +1101,7 @@ function renderProfile() {
 
     <section class="profile-grid lower">
       <div class="panel">
-        <div class="panel-head"><h2>${t('Recent sessions')}</h2></div>
+        <div class="panel-head"><h2>${t('Recent Sessions')}</h2></div>
         ${u.history.length ? `<ul class="history">${u.history.slice(0, 5).map((h) => `<li>
           <span class="h-icon">${h.mode === 'challenge' ? '📝' : '🃏'}</span>
           <div><strong>${esc(t(h.label || (h.mode === 'challenge' ? 'Challenge' : 'Flashcards')))}</strong><span class="muted small">${timeAgo(h.at)} · ${fmtDuration(h.durationMs)}</span></div>
@@ -1120,18 +1120,18 @@ function renderProfile() {
       </div>
       <div class="settings-body">
         <form class="set-pane" data-p="profile" id="profileForm" ${tab === 'profile' ? '' : 'hidden'}>
-          <label class="field"><span>${t('Display name')}</span><input name="displayName" maxlength="40" value="${esc(u.displayName)}" required placeholder="${t('Enter your display name')}"></label>
+          <label class="field"><span>${t('Display Name')}</span><input name="displayName" maxlength="40" value="${esc(u.displayName)}" required placeholder="${t('Enter your display name')}"></label>
           <label class="field"><span>${t('Bio')}</span><textarea name="bio" maxlength="160" rows="2" placeholder="${t('Share why you are learning Japanese')}">${esc(u.bio)}</textarea></label>
-          <label class="field"><span>${t('Daily goal')} <em>${t('(reviews per day)')}</em></span><input name="dailyGoal" type="number" min="5" max="500" value="${u.dailyGoal}" placeholder="${t('Enter a number from 5 to 500')}"></label>
-          <div class="photo-row">${avatar(u, 'sm')}<label class="btn ghost sm">${t('Upload photo')}<input type="file" id="photo2" accept="image/png,image/jpeg,image/webp" hidden></label>${u.avatar ? `<button type="button" class="link-btn" id="removePhoto">${t('Remove photo')}</button>` : ''}</div>
-          <button class="btn primary">${t('Save profile')}</button>
+          <label class="field"><span>${t('Daily Goal')} <em>${t('(reviews per day)')}</em></span><input name="dailyGoal" type="number" min="5" max="500" value="${u.dailyGoal}" placeholder="${t('Enter a number from 5 to 500')}"></label>
+          <div class="photo-row">${avatar(u, 'sm')}<label class="btn ghost sm">${t('Upload Photo')}<input type="file" id="photo2" accept="image/png,image/jpeg,image/webp" hidden></label>${u.avatar ? `<button type="button" class="link-btn" id="removePhoto">${t('Remove Photo')}</button>` : ''}</div>
+          <button class="btn primary">${t('Save Profile')}</button>
         </form>
         <form class="set-pane" data-p="password" id="pwForm" ${tab === 'password' ? '' : 'hidden'}>
-          <label class="field"><span>${t('Current password')}</span><input name="current" type="password" autocomplete="current-password" required placeholder="${t('Enter your current password')}"></label>
-          <label class="field"><span>${t('New password')}</span><input name="next" type="password" autocomplete="new-password" minlength="8" required placeholder="${t('Create a new password (8+ characters)')}"></label>
-          <label class="field"><span>${t('Confirm new password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your new password')}"></label>
+          <label class="field"><span>${t('Current Password')}</span><input name="current" type="password" autocomplete="current-password" required placeholder="${t('Enter your current password')}"></label>
+          <label class="field"><span>${t('New Password')}</span><input name="next" type="password" autocomplete="new-password" minlength="8" required placeholder="${t('Create a new password (8+ characters)')}"></label>
+          <label class="field"><span>${t('Confirm New Password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your new password')}"></label>
           <p class="form-error" id="pwError"></p>
-          <button class="btn primary">${t('Change password')}</button>
+          <button class="btn primary">${t('Change Password')}</button>
         </form>
         <div class="set-pane" data-p="look" ${tab === 'look' ? '' : 'hidden'}>
           <p class="opt-label">${t('Theme')}</p>
@@ -1142,12 +1142,12 @@ function renderProfile() {
           <div class="seg small" id="langSeg"><button data-v="en" aria-pressed="${lang === 'en'}">English</button><button data-v="ja" aria-pressed="${lang === 'ja'}" lang="ja">日本語</button></div>
         </div>
         <div class="set-pane" data-p="danger" ${tab === 'danger' ? '' : 'hidden'}>
-          <button class="btn ghost block" id="logout">${t('Log out')}</button>
+          <button class="btn ghost block" id="logout">${t('Log Out')}</button>
           <div class="danger-zone">
-            <div><strong>${t('Reset progress')}</strong><p class="muted small">${t('Clears your streak, stats and history. Your account stays.')}</p></div><button class="btn danger-outline sm" id="resetBtn">${t('Reset')}</button>
+            <div><strong>${t('Reset Progress')}</strong><p class="muted small">${t('Clears your streak, stats and history. Your account stays.')}</p></div><button class="btn danger-outline sm" id="resetBtn">${t('Reset')}</button>
           </div>
           <div class="danger-zone">
-            <div><strong>${t('Delete account')}</strong><p class="muted small">${t('Permanently removes your account and all data.')}</p></div><button class="btn danger sm" id="deleteBtn">${t('Delete')}</button>
+            <div><strong>${t('Delete Account')}</strong><p class="muted small">${t('Permanently removes your account and all data.')}</p></div><button class="btn danger sm" id="deleteBtn">${t('Delete')}</button>
           </div>
         </div>
       </div>
@@ -1155,7 +1155,7 @@ function renderProfile() {
   </main>`;
 
   const drawChart = (script) => {
-    $('#chartTitle').textContent = t(script === 'kanji' ? 'Kanji mastery' : 'Kana mastery');
+    $('#chartTitle').textContent = t(script === 'kanji' ? 'Kanji Mastery' : 'Kana Mastery');
     if (script === 'kanji') {
       $('#kanaChart').innerHTML = `<p class="muted small kanji-mastered">${t('{n} of {total} N5 words mastered', { n: masteredCount(u.kanaStats, true), total: ALL_KANJI.length })}</p>` +
         KANJI_CATEGORIES.map((cat) => `<div class="chart-sep">${t(cat.name)}</div><div class="kanji-row">${cat.words.map(([k]) => {
@@ -1213,13 +1213,13 @@ function renderProfile() {
   $$('#themeSeg button').forEach((b) => b.onclick = () => setTheme(b.dataset.v));
   $('#logout').onclick = logout;
   $('#resetBtn').onclick = async () => {
-    const pw = await modal({ title: t('Reset all progress?'), text: t('Your streak, heatmap, stats and achievements will be cleared. This cannot be undone.'), confirm: t('Reset progress'), danger: true, password: true });
+    const pw = await modal({ title: t('Reset all progress?'), text: t('Your streak, heatmap, stats and achievements will be cleared. This cannot be undone.'), confirm: t('Reset Progress'), danger: true, password: true });
     if (pw == null) return;
     try { me = await be.resetProgress(pw); toast(t('Progress reset. A fresh start!')); renderProfile(); }
     catch (ex) { toast(t(ex.message), 'bad'); }
   };
   $('#deleteBtn').onclick = async () => {
-    const pw = await modal({ title: t('Delete your account?'), text: t('This permanently deletes your account and all progress. This cannot be undone.'), confirm: t('Delete forever'), danger: true, password: true });
+    const pw = await modal({ title: t('Delete your account?'), text: t('This permanently deletes your account and all progress. This cannot be undone.'), confirm: t('Delete Forever'), danger: true, password: true });
     if (pw == null) return;
     try { await be.deleteAccount(pw); me = null; toast(t('Account deleted. さようなら!')); go('#/login'); }
     catch (ex) { toast(t(ex.message), 'bad'); }
@@ -1233,13 +1233,13 @@ function streakCard(u) {
   const recent = Object.entries(u.activity).filter(([k, n]) => k >= since && n > 0).map(([, n]) => n);
   const f = { active: recent.length, best: recent.length ? Math.max(...recent) : 0, goalDays: recent.filter((n) => n >= u.dailyGoal).length };
   return `<div class="panel streak-card">
-    <div class="panel-head"><div><h2>${t('Streak calendar')}</h2><p class="muted small">${t('{n} reviews in the last 4 months', { n: fmtNum(hm.total) })}</p></div>
-      <button type="button" class="btn ghost sm" id="hmExpand" aria-haspopup="dialog">${t('⤢ Full year')}</button></div>
+    <div class="panel-head"><div><h2>${t('Streak Calendar')}</h2><p class="muted small">${t('{n} reviews in the last 4 months', { n: fmtNum(hm.total) })}</p></div>
+      <button type="button" class="btn ghost sm" id="hmExpand" aria-haspopup="dialog">${t('⤢ Full Year')}</button></div>
     ${hm.html}
     <div class="hm-facts">
-      <div><strong>${f.active}</strong><span>${t('Active days')}</span></div>
-      <div><strong>${fmtNum(f.best)}</strong><span>${t('Most in a day')}</span></div>
-      <div><strong>${f.goalDays}</strong><span>${t('Goal days')}</span></div>
+      <div><strong>${f.active}</strong><span>${t('Active Days')}</span></div>
+      <div><strong>${fmtNum(f.best)}</strong><span>${t('Most in a Day')}</span></div>
+      <div><strong>${f.goalDays}</strong><span>${t('Goal Days')}</span></div>
     </div>
   </div>`;
 }
@@ -1249,7 +1249,7 @@ function openYearHeatmap(u) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';
   wrap.innerHTML = `<div class="modal hm-modal" role="dialog" aria-modal="true" aria-labelledby="hmTitle">
-    <div class="panel-head"><div><h3 id="hmTitle">${t('{n} reviews in the last year', { n: fmtNum(hm.total) })}</h3><p class="muted small">${t(`{n} active day${s.activeDays === 1 ? '' : 's'} · longest streak {m} day${s.longest === 1 ? '' : 's'}`, { n: s.activeDays, m: s.longest })}</p></div>
+    <div class="panel-head"><div><h3 id="hmTitle">${t('{n} Reviews in the Last Year', { n: fmtNum(hm.total) })}</h3><p class="muted small">${t(`{n} active day${s.activeDays === 1 ? '' : 's'} · longest streak {m} day${s.longest === 1 ? '' : 's'}`, { n: s.activeDays, m: s.longest })}</p></div>
       <button type="button" class="icon-btn" data-x aria-label="${t('Close')}">${CLOSE_ICON}</button></div>
     ${hm.html}
   </div>`;
@@ -1267,7 +1267,7 @@ function studyRhythm(u) {
   const total = byDay.reduce((a, b) => a + b, 0);
   const names = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }));
   const longNames = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'long' }));
-  if (!total) return `<div class="panel"><div class="panel-head"><h2>${t('Study rhythm')}</h2></div>
+  if (!total) return `<div class="panel"><div class="panel-head"><h2>${t('Study Rhythm')}</h2></div>
     <div class="rhythm ghost" aria-hidden="true">${[40, 65, 30, 80, 55, 25, 45].map((h, i) => `<div class="rh-col"><div class="bar-track"><i style="height:${h}%"></i></div><span>${names[i]}</span></div>`).join('')}</div>
     <p class="muted small rhythm-empty">${t('Practice on a few different days and this chart will show your best day, favorite time of day and average session size.')}</p></div>`;
   const max = Math.max(...byDay); const top = byDay.indexOf(max);
@@ -1277,12 +1277,12 @@ function studyRhythm(u) {
   const fav = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
   const avgSession = u.stats.sessions ? Math.round(reviews(u) / u.stats.sessions) : 0;
   return `<div class="panel">
-    <div class="panel-head"><h2>${t('Study rhythm')}</h2></div>
+    <div class="panel-head"><h2>${t('Study Rhythm')}</h2></div>
     <div class="rhythm">${byDay.map((n, i) => `<div class="rh-col ${i === top ? 'top' : ''}" data-tip="${plural(n, '{n} review on {day}s', '{n} reviews on {day}s', { day: longNames[i] }).replace('{n}', fmtNum(n))}"><div class="bar-track"><i style="height:${(n / max) * 100}%"></i></div><span>${names[i]}</span></div>`).join('')}</div>
     <div class="rhythm-facts">
-      <div><span class="muted small">${t('Best day')}</span><strong>${longNames[top]}</strong></div>
-      ${fav ? `<div><span class="muted small">${t('Favorite time')}</span><strong>${t(fav)}</strong></div>` : ''}
-      <div><span class="muted small">${t('Avg. per session')}</span><strong>${plural(avgSession, '{n} review', '{n} reviews')}</strong></div>
+      <div><span class="muted small">${t('Best Day')}</span><strong>${longNames[top]}</strong></div>
+      ${fav ? `<div><span class="muted small">${t('Favorite Time')}</span><strong>${t(fav)}</strong></div>` : ''}
+      <div><span class="muted small">${t('Avg. per Session')}</span><strong>${plural(avgSession, '{n} review', '{n} reviews')}</strong></div>
     </div>
   </div>`;
 }
