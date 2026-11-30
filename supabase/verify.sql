@@ -31,4 +31,9 @@ select 'the server deals the cards (no client-chosen items)',
             then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end
 union all
 select 'daily XP cap in place',
-       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%1000 - xp_24h%' then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end;
+       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%1000 - xp_24h%' then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end
+union all
+select 'leaderboard ready (signed-in players only)',
+       case when to_regprocedure('public.leaderboard(text)') is null then 'FAIL: run 2026-11-30-leaderboard.sql'
+            when has_function_privilege('anon', 'public.leaderboard(text)', 'execute') then 'FAIL: anonymous visitors can call it'
+            else 'OK' end;

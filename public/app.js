@@ -434,6 +434,36 @@ const CHALLENGES = {
 };
 function allWords() { return [...HIRAGANA_WORDS.map((w) => [...w, 'hiragana']), ...KATAKANA_WORDS.map((w) => [...w, 'katakana'])]; }
 
+// ---------------------------------------------------------------- leaderboard
+const boardCache = {};
+let boardPeriod = store.get('hiraku-board', 'week') === 'all' ? 'all' : 'week';
+const MEDALS = ['🥇', '🥈', '🥉'];
+function boardRow(r, top) {
+  const who = { avatar: r.avatar, displayName: r.name || r.username, username: r.username || '?' };
+  return `<li class="${top ? 'podium' : ''} ${r.me ? 'me' : ''}">
+    <span class="b-rank">${top && r.rank <= 3 ? MEDALS[r.rank - 1] : r.rank}</span>${avatar(who, 'sm')}
+    <span class="b-name"><strong>${esc(who.displayName)}${r.me ? ` <em>${t('You')}</em>` : ''}</strong><small>Lv ${level(r.xp).n} · @${esc(r.username)}</small></span>
+    <span class="b-pts">${Number(r.pts).toLocaleString()}<small>XP</small></span></li>`;
+}
+function boardHtml(d) {
+  if (!d) return `<p class="muted small board-note">${t('Loading…')}</p>`;
+  if (d.error) return `<p class="muted small board-note">${t('The leaderboard could not be loaded. Try again later.')}</p>`;
+  const week = d.period === 'week';
+  if (!d.top.length) return `<p class="muted small board-note">${t(week ? 'No one has earned XP this week yet. Finish a session to take first place!' : 'No one has earned XP yet. Finish a session to take first place!')}</p>`;
+  const podium = d.top.slice(0, 3), rest = d.top.slice(3);
+  let note = '';
+  if (d.hidden) note = t('You are hidden from the leaderboard. You can change this in Profile → Settings.');
+  else if (!d.me) note = t(week ? 'Earn XP this week to join the leaderboard.' : 'Earn XP to join the leaderboard.');
+  else if (!d.top.some((r) => r.me)) note = t('You are #{rank} of {n} with {pts} XP.', { rank: d.me.rank, n: d.players, pts: Number(d.me.pts).toLocaleString() });
+  return `<ol class="board-podium" style="--n:${podium.length}">${podium.map((r) => boardRow(r, true)).join('')}</ol>
+    ${rest.length ? `<ol class="board-list">${rest.map((r) => boardRow(r, false)).join('')}</ol>` : ''}
+    ${note ? `<p class="board-me">${note}</p>` : ''}`;
+}
+async function loadBoard(period) {
+  try { boardCache[period] = await be.leaderboard(period); } catch { boardCache[period] = { error: true }; }
+  const el = $('#board'); if (el && boardPeriod === period) el.innerHTML = boardHtml(boardCache[period]);
+}
+
 function renderHome() {
   const s = streaks(me.activity);
   const todayCount = me.activity[dateKey()] || 0;
@@ -559,6 +589,14 @@ function renderHome() {
         }).join('')}
       </div>
     </section>
+
+    <section class="panel board">
+      <div class="panel-head">
+        <div><h2>${t('Leaderboard')}${lang === 'ja' ? '' : ' <span class="kanji-jp" lang="ja">ランキング</span>'}</h2><p class="muted small">${t('Ranked by XP earned. Updates after every session.')}</p></div>
+        <div class="seg small" id="boardSeg"><button data-v="week">${t('This Week')}</button><button data-v="all">${t('All Time')}</button></div>
+      </div>
+      <div id="board">${boardHtml(boardCache[boardPeriod])}</div>
+    </section>
   </main>`;
 
   const sync = () => {
@@ -575,6 +613,13 @@ function renderHome() {
   });
   $$('.setup .toggle').forEach((b) => b.onclick = () => { config[b.dataset.key] = !config[b.dataset.key]; sync(); });
   sync();
+
+  const boardSync = () => $$('#boardSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === boardPeriod)));
+  $$('#boardSeg button').forEach((b) => b.onclick = () => {
+    boardPeriod = b.dataset.v; store.set('hiraku-board', boardPeriod); boardSync();
+    $('#board').innerHTML = boardHtml(boardCache[boardPeriod]); loadBoard(boardPeriod);
+  });
+  boardSync(); loadBoard(boardPeriod);
 
   const HELP = { type: 'Type how the word is read, in romaji or kana. 四 accepts yon, shi, よん or し.', meaning: 'Type the English meaning. Any listed meaning counts.', flip: 'Flip the card and mark whether you knew it.' };
   const ksync = () => {
@@ -1144,6 +1189,7 @@ function renderProfile() {
           <label class="field"><span>${t('Display Name')}</span><input name="displayName" maxlength="40" value="${esc(u.displayName)}" required placeholder="${t('Enter your display name')}"></label>
           <label class="field"><span>${t('Bio')}</span><textarea name="bio" maxlength="160" rows="2" placeholder="${t('Share why you are learning Japanese')}">${esc(u.bio)}</textarea></label>
           <label class="field"><span>${t('Daily Goal')} <em>${t('(reviews per day)')}</em></span><input name="dailyGoal" type="number" min="5" max="500" value="${u.dailyGoal}" placeholder="${t('Enter a number from 5 to 500')}"></label>
+          <label class="check-row"><input type="checkbox" name="onBoard" ${u.onBoard !== false ? 'checked' : ''}><span><strong>${t('Show Me on the Leaderboard')}</strong><small class="muted">${t('Others see your display name, username, photo and XP.')}</small></span></label>
           <div class="photo-row">${avatar(u, 'sm')}<label class="btn ghost sm">${t('Upload Photo')}<input type="file" id="photo2" accept="image/png,image/jpeg,image/webp" hidden></label>${u.avatar ? `<button type="button" class="link-btn" id="removePhoto">${t('Remove Photo')}</button>` : ''}</div>
           <button class="btn primary">${t('Save Profile')}</button>
         </form>
@@ -1218,7 +1264,9 @@ function renderProfile() {
   $('#profileForm').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target;
     try {
-      me = await be.updateProfile({ displayName: f.displayName.value, bio: f.bio.value, dailyGoal: Number(f.dailyGoal.value) });
+      const fields = { displayName: f.displayName.value, bio: f.bio.value, dailyGoal: Number(f.dailyGoal.value) };
+      if (f.onBoard.checked !== (u.onBoard !== false)) fields.onBoard = f.onBoard.checked;
+      me = await be.updateProfile(fields);
       toast(t('Profile saved'), 'good'); renderProfile();
     } catch (ex) { toast(t(ex.message), 'bad'); }
   };

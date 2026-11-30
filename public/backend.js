@@ -47,7 +47,7 @@ async function supabaseBackend(url, key) {
     if (!profile) return null;
     return {
       id: uid, email: session.user.email, username: profile.username, displayName: profile.display_name, bio: profile.bio,
-      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, createdAt: Date.parse(profile.created_at), xp: profile.xp,
+      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, createdAt: Date.parse(profile.created_at), xp: profile.xp,
       stats: { ...blankStats(), ...profile.stats }, kanaStats: profile.kana_stats || {}, best: profile.best || {},
       activity: Object.fromEntries(activity.map((a) => [a.day, a.count])),
       history: history.map((h) => ({ at: Date.parse(h.created_at), date: h.day, mode: h.mode, label: h.label, challengeId: h.challenge_id, total: h.total, correct: h.correct, durationMs: h.duration_ms, score: h.score })),
@@ -74,11 +74,13 @@ async function supabaseBackend(url, key) {
       return u;
     },
     async signOut() { await sb.auth.signOut(); },
+    leaderboard(period) { return wrap(sb.rpc('leaderboard', { p_period: period })); },
     async updateProfile(fields) {
       const row = {};
       if ('displayName' in fields) row.display_name = String(fields.displayName).trim();
       if ('bio' in fields) row.bio = String(fields.bio).trim().slice(0, 160);
       if ('dailyGoal' in fields) row.daily_goal = Math.round(Number(fields.dailyGoal));
+      if ('onBoard' in fields) row.on_leaderboard = !!fields.onBoard;
       if (!row.display_name && 'display_name' in row) fail('Display name cannot be empty.');
       const user = await uid();
       await wrap(sb.from('profiles').update(row).eq('id', user.id));
@@ -167,7 +169,19 @@ function demoBackend() {
       if ('displayName' in f) { const n = String(f.displayName).trim().slice(0, 40); if (!n) fail('Display name cannot be empty.'); u.displayName = n; }
       if ('bio' in f) u.bio = String(f.bio).trim().slice(0, 160);
       if ('dailyGoal' in f) { const g = Math.round(Number(f.dailyGoal)); if (!(g >= 5 && g <= 500)) fail('Daily goal must be between 5 and 500.'); u.dailyGoal = g; }
+      if ('onBoard' in f) u.onBoard = !!f.onBoard;
       save(db); return view(u);
+    },
+    // Same ranking as the server: weekly XP (last 7 days) or all-time XP, hidden players left out.
+    async leaderboard(period) {
+      const db = load(); const me = current(db); const since = Date.now() - 7 * 864e5;
+      const rows = Object.values(db.users).filter((u) => u.onBoard !== false).map((u) => ({
+        username: u.username, name: u.displayName, avatar: u.avatar, xp: u.xp, me: u.id === me.id,
+        pts: period === 'all' ? u.xp : u.history.filter((h) => h.at > since).reduce((a, h) => a + (h.xp || 0), 0),
+      })).filter((r) => r.pts > 0).sort((a, b) => b.pts - a.pts || b.xp - a.xp || a.username.localeCompare(b.username));
+      rows.forEach((r, i) => { r.rank = i && rows[i - 1].pts === r.pts ? rows[i - 1].rank : i + 1; });
+      const mine = rows.find((r) => r.me);
+      return { period, players: rows.length, top: rows.slice(0, 10), me: mine ? { rank: mine.rank, pts: mine.pts } : null, hidden: me.onBoard === false };
     },
     async setAvatar(blob) {
       const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
@@ -265,7 +279,7 @@ function demoBackend() {
       const xpGain = vOk * (mode === 'challenge' ? 3 : 1) + (perfect ? 10 : 0); u.xp += xpGain;
       let newBest = false;
       if (ses.challengeId && ses.score > (u.best[ses.challengeId] || 0)) { u.best[ses.challengeId] = ses.score; newBest = true; }
-      u.history.unshift({ at: Date.now(), date: day, mode, label: ses.label, challengeId: ses.challengeId, total, correct: allOk, durationMs, score: ses.score });
+      u.history.unshift({ at: Date.now(), date: day, mode, label: ses.label, challengeId: ses.challengeId, total, correct: allOk, durationMs, score: ses.score, xp: xpGain });
       u.history = u.history.slice(0, 30); save(db);
       return { user: view(u), xpGain, newBest, score: ses.score, correct: allOk, total, bestCombo: ses.bestCombo };
     },
