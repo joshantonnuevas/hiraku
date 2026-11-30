@@ -249,7 +249,24 @@ if (!kconfig.cats.length) kconfig.cats = defaultKanji.cats;
 const go = (h) => { if (location.hash === h) render(); else location.hash = h; };
 window.addEventListener('hashchange', render);
 
+// A tab left open keeps running the old app after a deploy. Check for a newer version when the tab comes back
+// into view (and every 10 minutes), and reload as soon as the person isn't in the middle of a session.
+const VERSION = new URL(import.meta.url).searchParams.get('v');
+let stale = false;
+const inSession = () => /^#\/(flashcards|challenge)/.test(location.hash);
+async function checkVersion() {
+  if (!VERSION || stale) return;
+  try {
+    const html = await (await fetch('/', { cache: 'no-store' })).text();
+    const live = html.match(/app\.js\?v=([\w-]+)/)?.[1];
+    if (live && live !== VERSION) { stale = true; if (!inSession()) location.reload(); }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+setInterval(checkVersion, 10 * 60 * 1000);
+
 async function render() {
+  if (stale && !inSession()) return location.reload();
   if (cleanup) { cleanup(); cleanup = null; }
   tip.classList.remove('show');
   const [route = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
