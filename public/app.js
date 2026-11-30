@@ -69,8 +69,9 @@ document.addEventListener('mouseover', (e) => {
   tip.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8)}px`;
   const above = r.top - tip.offsetHeight - 8;
   const below = above < 6 || t.closest('.topbar, .session-top');
-  tip.style.top = `${(below ? r.bottom + 8 : above) + scrollY}px`;
+  tip.style.top = `${below ? r.bottom + 8 : above}px`;
 });
+addEventListener('scroll', () => tip.classList.remove('show'), { passive: true });
 
 // ---------------------------------------------------------------- light / dark theme
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
@@ -342,15 +343,21 @@ document.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------- auth
 function renderAuth(mode) {
   const login = mode === 'login';
-  const floaters = shuffle([...'あいうえおかきくけこさしすせそアイウエオカキクケコサシスセソ']).slice(0, 14);
+  // Floating kana stay near the left and right edges so they never sit behind the text.
+  const floaters = shuffle([...'あいうえおかきくけこさしすせそアイウエオカキクケコサシスセソ']).slice(0, 12);
   app.innerHTML = `<div class="auth">
     <aside class="auth-art" aria-hidden="true">
       <div class="seigaiha"></div>
-      ${floaters.map((k, i) => `<span class="floater" style="--x:${(i * 37) % 90 + 3}%;--y:${(i * 53) % 85 + 5}%;--d:${(i % 5) * 1.3}s;--s:${1 + (i % 3) * 0.6}">${k}</span>`).join('')}
+      ${floaters.map((k, i) => `<span class="floater" style="--x:${i % 2 ? 84 + (i * 7) % 10 : 2 + (i * 5) % 9}%;--y:${(i * 47) % 86 + 4}%;--d:${(i % 5) * 1.3}s;--s:${1 + (i % 3) * 0.6}">${k}</span>`).join('')}
       <div class="auth-quote">
         <div class="brand big"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"><span>Hiraku</span></div>
         <p class="jp">${t('ひらく — to open')}</p>
-        <p>${t('Open the door to Japanese. Learn all 92 basic kana, their dakuten and handakuten forms, and read your first real words.')}</p>
+        <p class="lead">${t('Open the door to Japanese. Learn hiragana, katakana and N5 kanji, and read your first real words.')}</p>
+        <ul class="auth-points">
+          <li><span>🃏</span>${t('Flashcards for every kana and 80 N5 kanji')}</li>
+          <li><span>⚡</span>${t('Reading challenges and a fresh daily set')}</li>
+          <li><span>🔥</span>${t('Streaks and progress that keep you going')}</li>
+        </ul>
       </div>
     </aside>
     <main class="auth-main">

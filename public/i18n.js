@@ -111,8 +111,11 @@ const JA = {
 
   // ---- auth
   'ひらく — to open': 'ひらく — 扉をひらく',
-  'Open the door to Japanese. Learn all 92 basic kana, their dakuten and handakuten forms, and read your first real words.':
-    '日本語への扉をひらこう。基本のかな92字と濁音・半濁音を覚えて、本物の単語を読んでみましょう。',
+  'Open the door to Japanese. Learn hiragana, katakana and N5 kanji, and read your first real words.':
+    '日本語への扉をひらこう。ひらがな・カタカナ・N5の漢字を覚えて、本物の単語を読んでみましょう。',
+  'Flashcards for every kana and 80 N5 kanji': 'すべてのかなとN5漢字80語のフラッシュカード',
+  'Reading challenges and a fresh daily set': '読みチャレンジと毎日の新しいセット',
+  'Streaks and progress that keep you going': '続けたくなる連続記録と進捗グラフ',
   'Log in': 'ログイン', 'Create account': '新規登録',
   'ようこそ! Welcome': 'ようこそ!', 'はじめまして! Nice to meet you': 'はじめまして!',
   'Log in to start learning.': 'ログインして学習を始めましょう。',
