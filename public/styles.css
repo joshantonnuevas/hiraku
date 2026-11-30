@@ -137,8 +137,8 @@ button { font: inherit; color: inherit; }
 /* ---------- brand / topbar ---------- */
 .brand { display: inline-flex; align-items: center; gap: .55rem; font-family: var(--font-round); font-weight: 900; font-size: 1.25rem; color: var(--ink); text-decoration: none; }
 .brand.big { font-size: 2rem; color: #fff; }
-.brand-mark { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 10px; background: var(--accent); color: #fff; font-family: var(--font-kana); font-weight: 600; transform: rotate(-4deg); }
-.brand.big .brand-mark { background: #fff; color: var(--accent); }
+.brand-mark { display: block; width: 1.75em; height: 1.75em; flex: none; transform: rotate(-4deg); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .18)); }
+.boot .brand-mark { width: 64px; height: 64px; }
 .demo-banner { background: var(--indigo); color: #fff; text-align: center; font-size: .8rem; padding: .35em 1em; }
 .topbar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1rem; padding: .7rem max(16px, calc((100vw - 1120px) / 2));

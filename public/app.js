@@ -266,7 +266,7 @@ async function render() {
 function topbar(active) {
   const s = streaks(me.activity);
   return `${be.kind === 'demo' ? `<div class="demo-banner">${t('Demo mode · progress is saved in this browser only')}</div>` : ''}<header class="topbar">
-    <a class="brand" href="#/home"><span class="brand-mark">ひ</span><span>Hiraku</span></a>
+    <a class="brand" href="#/home"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"><span>Hiraku</span></a>
     <nav class="nav">
       <a href="#/home" class="${active === 'home' ? 'active' : ''}" aria-label="${t('Learn')}"><span class="nav-ico" aria-hidden="true">📚</span><span class="nav-txt">${t('Learn')}</span></a>
       <a href="#/profile" class="${active === 'profile' ? 'active' : ''}" aria-label="${t('Profile')}"><span class="nav-ico" aria-hidden="true">👤</span><span class="nav-txt">${t('Profile')}</span></a>
@@ -331,7 +331,7 @@ function renderAuth(mode) {
       <div class="seigaiha"></div>
       ${floaters.map((k, i) => `<span class="floater" style="--x:${(i * 37) % 90 + 3}%;--y:${(i * 53) % 85 + 5}%;--d:${(i % 5) * 1.3}s;--s:${1 + (i % 3) * 0.6}">${k}</span>`).join('')}
       <div class="auth-quote">
-        <div class="brand big"><span class="brand-mark">ひ</span><span>Hiraku</span></div>
+        <div class="brand big"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"><span>Hiraku</span></div>
         <p class="jp">${t('ひらく — to open')}</p>
         <p>${t('Open the door to Japanese. Learn all 92 basic kana, their dakuten and handakuten forms, and read your first real words.')}</p>
       </div>
@@ -1280,7 +1280,7 @@ function resizeImage(file, size) {
 
 // ---------------------------------------------------------------- boot
 (async () => {
-  app.innerHTML = '<div class="boot"><span class="brand-mark">ひ</span></div>';
+  app.innerHTML = '<div class="boot"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"></div>';
   be = await createBackend();
   try { me = await be.me(); } catch (e) { me = null; console.error(e); }
   be.onSignedOut(() => { if (me) { me = null; go('#/login'); } });
