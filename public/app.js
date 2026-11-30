@@ -735,8 +735,9 @@ function runFlashcards(sess) {
 
   function show() {
     const c = cards[i]; waiting = false;
-    card.classList.remove('flipped', 'right', 'wrong');
-    card.classList.add('enter'); setTimeout(() => card.classList.remove('enter'), 300);
+    // Reset to the front instantly (no reverse flip), then deal the new card in on the wrapper.
+    card.classList.add('no-anim'); card.classList.remove('flipped', 'right', 'wrong'); void card.offsetWidth; card.classList.remove('no-anim');
+    const wrap = card.parentElement; wrap.classList.remove('enter'); void wrap.offsetWidth; wrap.classList.add('enter');
     $('#tag').textContent = c.script === 'kanji' ? '漢字' : c.script === 'katakana' ? 'カタカナ' : 'ひらがな';
     $('#kana').textContent = c.kana; $('#kanaBack').textContent = c.kana;
     $('#kanaBack').classList.toggle('kanji-back', c.script === 'kanji');

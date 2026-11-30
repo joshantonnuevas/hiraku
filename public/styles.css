@@ -708,3 +708,14 @@ a, a:hover, a:visited, .link-btn, summary { text-decoration: none; }
 .sum-stats div { min-width: 0; }
 .sum-stats span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 400px) { .sum-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* smooth, glitch-free flip (also on iOS Safari / in-app browsers) */
+.card-wrap { -webkit-perspective: 1200px; perspective: 1200px; }
+.card-wrap.enter { animation: deal .3s ease; }
+.flashcard { -webkit-transform-style: preserve-3d; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
+.flashcard.no-anim { transition: none; }
+.face.front { transform: rotateY(0deg) translateZ(1px); }
+.face.back { transform: rotateY(180deg) translateZ(1px); }
+/* button key hints: centered, and hidden on touch screens where there is no keyboard */
+kbd { display: inline-flex; align-items: center; line-height: 1.35; }
+.btn { line-height: 1.2; }
+@media (hover: none) and (pointer: coarse) { .grade kbd, #flipBtn kbd { display: none; } }
