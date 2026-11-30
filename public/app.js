@@ -74,6 +74,7 @@ document.addEventListener('mouseover', (e) => {
 // ---------------------------------------------------------------- light / dark theme
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const effectiveTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
 function themeButton(extra = '') {
@@ -605,7 +606,7 @@ function sessionShell({ label, counter }) {
   </aside>
   <div class="session">
     <div class="session-top">
-      <button class="icon-btn" id="quit" aria-label="${t('Quit session')}" data-tip="${t('Quit (Esc)')}">✕</button>
+      <button class="icon-btn" id="quit" aria-label="${t('Quit session')}" data-tip="${t('Quit (Esc)')}">${CLOSE_ICON}</button>
       <div class="progress"><i id="prog"></i></div>
       <span class="counter" id="counter">${counter}</span>
       ${themeButton()}
@@ -1190,7 +1191,7 @@ function openYearHeatmap(u) {
   wrap.className = 'modal-wrap';
   wrap.innerHTML = `<div class="modal hm-modal" role="dialog" aria-modal="true" aria-labelledby="hmTitle">
     <div class="panel-head"><div><h3 id="hmTitle">${t('{n} reviews in the last year', { n: fmtNum(hm.total) })}</h3><p class="muted small">${t(`{n} active day${s.activeDays === 1 ? '' : 's'} · longest streak {m} day${s.longest === 1 ? '' : 's'}`, { n: s.activeDays, m: s.longest })}</p></div>
-      <button type="button" class="icon-btn" data-x aria-label="${t('Close')}">✕</button></div>
+      <button type="button" class="icon-btn" data-x aria-label="${t('Close')}">${CLOSE_ICON}</button></div>
     ${hm.html}
   </div>`;
   document.body.append(wrap);
