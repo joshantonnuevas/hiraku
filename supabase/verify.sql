@@ -1,0 +1,25 @@
+-- Run in the Supabase SQL Editor to check the database is locked down. Every row should say OK.
+select 'record_progress is gone' as check,
+       case when count(*) = 0 then 'OK' else 'FAIL: still exists: ' || string_agg(p.oid::regprocedure::text, ', ') end as result
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public' and p.proname = 'record_progress'
+union all
+select 'function ' || f || ' exists, callable only when signed in',
+       case when p.oid is null then 'FAIL: missing'
+            when not has_function_privilege('authenticated', p.oid, 'execute') then 'FAIL: signed-in users cannot call it'
+            when has_function_privilege('anon', p.oid, 'execute') then 'FAIL: anonymous visitors can call it'
+            else 'OK' end
+  from unnest(array['start_session', 'submit_answer', 'session_hint', 'finish_session']) as f
+  left join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace
+union all
+select 'table ' || tname || ' hidden from the browser',
+       case when has_table_privilege('authenticated', 'public.' || tname, 'select')
+              or has_table_privilege('anon', 'public.' || tname, 'select')
+              or has_table_privilege('authenticated', 'public.' || tname, 'update') then 'FAIL: readable or writable from the browser'
+            else 'OK' end
+  from unnest(array['items', 'play_sessions']) as tname
+union all
+select 'answer key loaded', case when count(*) >= 388 then 'OK (' || count(*) || ' items)' else 'FAIL: only ' || count(*) || ' items' end from public.items
+union all
+select 'answers are stored with what was typed',
+       case when pg_get_functiondef('public.submit_answer(uuid,int,text,int)'::regprocedure) like '%''a'', p_answer%' then 'OK' else 'FAIL: run 2026-11-30-answer-log.sql' end;

@@ -111,26 +111,13 @@ async function supabaseBackend(url, key) {
       await this.verifyPassword(current);
       await wrap(sb.auth.updateUser({ password: next }));
     },
-    // Graded play: the server deals, grades and scores. startSession returns null only while the
-    // database hasn't been updated yet (the app then falls back to recordProgress).
-    async startSession(p) {
-      const { data, error } = await sb.rpc('start_session', { p_kind: p.kind, p_mode: p.mode, p_challenge_id: p.challengeId || null, p_label: p.label || '', p_items: p.items });
-      if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) return null;
-      if (error) throw new Error(friendly(error));
-      return data;
-    },
+    // Graded play: the server deals, grades every answer and computes the score. The browser never reports results.
+    startSession(p) { return wrap(sb.rpc('start_session', { p_kind: p.kind, p_mode: p.mode, p_challenge_id: p.challengeId || null, p_label: p.label || '', p_items: p.items })); },
     answer(sid, index, text, ms) { return wrap(sb.rpc('submit_answer', { p_session: sid, p_index: index, p_answer: text, p_ms: ms })); },
     async hint(sid) { await wrap(sb.rpc('session_hint', { p_session: sid })); },
     async finishSession(sid, day) {
       const r = await wrap(sb.rpc('finish_session', { p_session: sid, p_day: day }));
       return { user: await me(), xpGain: r.xp_gain, newBest: r.new_best, score: r.score, correct: r.correct, total: r.total, bestCombo: r.best_combo };
-    },
-    async recordProgress(p) {
-      const r = await wrap(sb.rpc('record_progress', {
-        p_day: p.date, p_mode: p.mode, p_label: p.label || '', p_challenge_id: p.challengeId || null,
-        p_total: p.total, p_correct: p.correct, p_duration_ms: Math.round(p.durationMs), p_score: p.score || 0, p_results: p.results || [],
-      }));
-      return { user: await me(), xpGain: r.xp_gain, newBest: r.new_best };
     },
     async resetProgress(password) { await this.verifyPassword(password); await wrap(sb.rpc('reset_progress')); return me(); },
     async deleteAccount(password) {

@@ -664,10 +664,10 @@ async function confirmQuit(answered) {
 // (retrying briefly if the network drops) and finishes it; the browser's own grading is only instant feedback.
 const KEY = answerKey();
 function gradedRun({ kind, mode, challengeId, label, items }) {
-  let sid = null, legacy = false, failed = null;
-  let chain = be.startSession({ kind, mode, challengeId, label, items }).then((id) => { sid = id; legacy = !id; }, (e) => { failed = e; });
+  let sid = null, failed = null;
+  let chain = be.startSession({ kind, mode, challengeId, label, items }).then((id) => { sid = id; }, (e) => { failed = e; });
   const send = (fn) => (chain = chain.then(async () => {
-    if (failed || legacy) return null;
+    if (failed || !sid) return null;
     for (let n = 0; ; n++) {
       try { return await fn(); } catch (e) {
         if (n >= 2 || /Invalid progress|expired/i.test(e.message)) { failed = e; return null; }
@@ -678,17 +678,16 @@ function gradedRun({ kind, mode, challengeId, label, items }) {
   return {
     answer: (index, text, ms = 0) => send(() => be.answer(sid, index, text, Math.round(ms))),
     hint: () => send(() => be.hint(sid)),
-    async finish(legacyPayload) {
+    async finish() {
       await chain;
-      if (legacy) return be.recordProgress({ date: dateKey(), ...legacyPayload });
-      if (!sid) throw failed;
+      if (!sid) throw failed || new Error('Could not save progress.');
       return be.finishSession(sid, dateKey());
     },
   };
 }
-async function saveProgress(run, legacyPayload) {
+async function saveProgress(run) {
   try {
-    const r = await run.finish(legacyPayload);
+    const r = await run.finish();
     const before = level(me.xp).n; me = r.user;
     if (level(me.xp).n > before) toast(t('Level up! You reached level {n} 🎉', { n: level(me.xp).n }), 'good');
     return r;
@@ -824,8 +823,7 @@ function runFlashcards(sess) {
     const durationMs = Date.now() - t0;
     if (!results.length) return go('#/home');
     $('#stage').innerHTML = `<p class="muted center">${t('Saving…')}</p>`;
-    const correct = results.filter((r) => r.ok).length;
-    const r = await saveProgress(run, { mode: 'flashcards', label, total: results.length, correct, durationMs, results: results.map(({ k, ok }) => ({ k, ok })) });
+    const r = await saveProgress(run);
     if (early && location.hash !== '#/flashcards') return;
     const missed = results.filter((x) => !x.ok).map((x) => anyCard(x.k)).filter(Boolean);
     const actions = [];
@@ -942,7 +940,7 @@ function runChallenge(id) {
     stage.innerHTML = `<p class="muted center">${t('Saving…')}</p>`;
     const correct = results.filter((r) => r.ok).length;
     const local = sprint ? correct : score;
-    const r = await saveProgress(run, { mode: 'challenge', challengeId: id, label: t(def.name), total: results.length, correct, durationMs, score: local });
+    const r = await saveProgress(run);
     const finalScore = r.score ?? local;
     if (early && !location.hash.startsWith('#/challenge')) return;
     renderSummary({

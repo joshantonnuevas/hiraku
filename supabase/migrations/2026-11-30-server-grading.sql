@@ -460,7 +460,8 @@ begin
 
   select count(*) into recent from public.play_sessions where user_id = uid and started_at > now() - interval '1 minute';
   if recent >= 20 then raise exception 'Too many sessions. Please wait a minute and try again.'; end if;
-  delete from public.play_sessions where user_id = uid and started_at < now() - interval '1 day';
+  -- Unfinished sessions older than a day are abandoned; finished ones are kept as the answer log.
+  delete from public.play_sessions where user_id = uid and not finished and started_at < now() - interval '1 day';
 
   insert into public.play_sessions (user_id, kind, mode, challenge_id, label, items)
   values (uid, p_kind, p_mode, p_challenge_id, left(regexp_replace(coalesce(p_label, ''), '[<>]', '', 'g'), 60), p_items)
@@ -511,7 +512,7 @@ begin
 
   update public.play_sessions set
     answered = answered + 1, last_at = now(), hints = 0, score = score + pts, combo = cmb, best_combo = greatest(best_combo, cmb),
-    results = results || jsonb_build_array(jsonb_build_object('k', s.items[p_index + 1], 'ok', ok, 'self', is_self, 'pts', pts))
+    results = results || jsonb_build_array(jsonb_build_object('k', s.items[p_index + 1], 'a', p_answer, 'ok', ok, 'self', is_self, 'pts', pts, 'ms', greatest(coalesce(p_ms, 0), 0), 'at', now()))
   where id = s.id;
   return jsonb_build_object('ok', ok, 'pts', pts, 'score', s.score + pts, 'combo', cmb, 'counted', counted);
 end $$;
@@ -607,8 +608,15 @@ begin
   delete from public.play_sessions where user_id = auth.uid();
 end $$;
 
--- The old "send me your results" endpoint is gone: progress can only be saved through graded sessions.
-drop function if exists public.record_progress(date, text, text, text, int, int, int, int, jsonb);
+-- The old "send me your results" endpoint is gone: remove every version of it, whatever its arguments.
+do $$
+declare f regprocedure;
+begin
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname = 'record_progress' loop
+    execute 'drop function ' || f;
+  end loop;
+end $$;
 
 revoke execute on function public.start_session(text, text, text, text, text[]) from public, anon;
 revoke execute on function public.submit_answer(uuid, int, text, int) from public, anon;
