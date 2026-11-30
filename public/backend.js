@@ -11,7 +11,7 @@ function fail(msg) { throw new Error(msg); }
 function validateSignup({ email, password, username }) {
   if (!EMAIL_RE.test(email)) fail('Please enter a valid email address.');
   if (!USERNAME_RE.test(username)) fail('Username must be 3–20 letters, numbers or underscores.');
-  if (password.length < 6) fail('Password must be at least 6 characters.');
+  if (password.length < 8) fail('Password must be at least 8 characters.');
 }
 function friendly(error) {
   const m = error?.message || String(error);
@@ -21,6 +21,8 @@ function friendly(error) {
   if (/rate limit/i.test(m)) return 'Too many attempts. Please wait a minute and try again.';
   if (/check constraint.*daily_goal/i.test(m)) return 'Daily goal must be between 5 and 500.';
   if (/check constraint.*display_name/i.test(m)) return 'Display name must be 1–40 characters.';
+  if (/Invalid progress data/i.test(m)) return 'This session looked unusual, so it was not saved.';
+  if (/password should be at least|weak password|pwned|leaked/i.test(m)) return 'Please choose a stronger password (at least 8 characters, not a common or leaked one).';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'Could not reach the server. Check your connection.';
   return m;
 }
@@ -103,7 +105,7 @@ async function supabaseBackend(url, key) {
       if (error) fail('That password is incorrect.');
     },
     async changePassword(current, next) {
-      if (next.length < 6) fail('New password must be at least 6 characters.');
+      if (next.length < 8) fail('New password must be at least 8 characters.');
       await this.verifyPassword(current);
       await wrap(sb.auth.updateUser({ password: next }));
     },
@@ -167,7 +169,7 @@ function demoBackend() {
     async removeAvatar() { const db = load(); const u = current(db); u.avatar = null; save(db); return view(u); },
     async verifyPassword(pw) { const db = load(); if (current(db).pw !== await hash(pw)) fail('That password is incorrect.'); },
     async changePassword(cur, next) {
-      if (next.length < 6) fail('New password must be at least 6 characters.');
+      if (next.length < 8) fail('New password must be at least 8 characters.');
       await this.verifyPassword(cur); const db = load(); current(db).pw = await hash(next); save(db);
     },
     async recordProgress(p) {

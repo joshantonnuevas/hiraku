@@ -58,4 +58,23 @@ scripts/build-config.js  writes public/config.js from env vars (Vercel build ste
 scripts/dev.js           local dev server
 ```
 
-Security notes: every table has row-level security so users can only read their own data. Users can edit only their name, bio, daily goal and photo directly; XP, streaks and stats change only through the `record_progress` database function, which validates the input. The anon key is meant to be public; never put the `service_role` key in this app.
+## Security
+
+What the app does:
+
+- **Row-level security** on every table: people can only read their own profile, activity and sessions. Nobody can read other users' data.
+- **No direct writes to progress.** Users can only edit their name, bio, daily goal and photo. XP, streaks, stats and personal bests change only through the `record_progress` database function. That function rejects impossible sessions: faster than 0.25 s per card, longer than the time since the last save, unknown challenges, over 12 sessions a minute or 6,000 reviews a day. It only tracks real kana and kanji keys.
+- **Profile photos:** the photo link must point at the user's own folder in the `avatars` bucket. Uploads are limited to JPEG/PNG/WebP up to 1 MB, and users can only write to their own folder.
+- **No script injection:** every name, bio, label and photo link is escaped before it is shown. A strict Content-Security-Policy, locked to your Supabase URL, blocks any script that isn't ours.
+- **Headers:** HSTS, `X-Frame-Options: DENY` (no embedding in other sites), `nosniff`, a strict Referrer-Policy, Permissions-Policy and COOP.
+- **Passwords:** minimum 8 characters. Reset progress and delete account both ask for the password again.
+- **Secrets:** only the public anon key is used. The build stops if a `service_role` / secret key is put in `SUPABASE_ANON_KEY`. `.env` and `public/config.js` are git-ignored.
+
+**Updating an existing project:** run [`supabase/migrations/2026-11-30-security.sql`](supabase/migrations/2026-11-30-security.sql) once in the SQL Editor. New projects get it automatically from `schema.sql`.
+
+**Supabase dashboard settings to check:**
+
+1. **Authentication → Sign In / Providers → Email:** set *Minimum password length* to 8. Turn on *Prevent use of leaked passwords* if your plan has it.
+2. **Authentication → URL Configuration:** set *Site URL* to your Vercel URL. Keep *Redirect URLs* limited to that URL.
+3. **Authentication → Rate Limits:** the defaults are fine. Lower the sign-up and sign-in limits if you see abuse.
+4. **Authentication → Attack Protection (optional):** CAPTCHA (Cloudflare Turnstile) stops bot sign-ups. Email confirmation is off, so CAPTCHA is the best defence against bots. Don't switch it on until the app has been updated to send the CAPTCHA token. If you switch it on first, sign-ups and logins will fail.

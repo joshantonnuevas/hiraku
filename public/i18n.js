@@ -226,7 +226,7 @@ const JA = {
   'Photo updated': '写真を更新しました', 'Could not read that image.': 'この画像を読み込めませんでした。', 'Photo removed': '写真を削除しました',
   'That image is too large (max 15 MB).': '画像が大きすぎます(最大15MB)。',
   'Profile saved': 'プロフィールを保存しました',
-  'New password must be at least 6 characters.': '新しいパスワードは6文字以上にしてください。', 'New passwords do not match.': '新しいパスワードが一致しません。',
+  'New password must be at least 8 characters.': '新しいパスワードは8文字以上にしてください。', 'New passwords do not match.': '新しいパスワードが一致しません。',
   'Password changed': 'パスワードを変更しました',
   'Reset all progress?': 'すべての進捗をリセットしますか?',
   'Your streak, heatmap, stats and achievements will be cleared. This cannot be undone.': '連続記録・カレンダー・統計・実績が消去されます。元に戻すことはできません。',
@@ -250,16 +250,20 @@ const JA = {
 
   // ---- placeholders
   'Enter your email': 'メールアドレスを入力', 'Enter a username': 'ユーザー名を入力', 'Enter your name': '名前を入力',
-  'Enter your password': 'パスワードを入力', 'Create a password (6+ characters)': 'パスワードを作成(6文字以上)',
+  'Enter your password': 'パスワードを入力', 'Create a password (8+ characters)': 'パスワードを作成(8文字以上)',
   'Re-enter your password': 'パスワードをもう一度入力', 'Type the romaji': 'ローマ字を入力',
   'Share why you are learning Japanese': '日本語を学んでいる理由を入力', 'Enter your display name': '表示名を入力',
   'Enter a number from 5 to 500': '5〜500の数字を入力', 'Enter your current password': '現在のパスワードを入力',
-  'Create a new password (6+ characters)': '新しいパスワードを作成(6文字以上)', 'Re-enter your new password': '新しいパスワードをもう一度入力',
+  'Create a new password (8+ characters)': '新しいパスワードを作成(8文字以上)', 'Re-enter your new password': '新しいパスワードをもう一度入力',
 
   // ---- server / validation errors (backend.js)
   'Please enter a valid email address.': '正しいメールアドレスを入力してください。',
   'Username must be 3–20 letters, numbers or underscores.': 'ユーザー名は英数字とアンダースコアで3〜20文字にしてください。',
-  'Password must be at least 6 characters.': 'パスワードは6文字以上にしてください。',
+  'Password must be at least 8 characters.': 'パスワードは8文字以上にしてください。',
+  'This session looked unusual, so it was not saved.': 'このセッションは不自然なデータだったため保存されませんでした。',
+  'Please choose a stronger password (at least 8 characters, not a common or leaked one).': 'もっと強いパスワードにしてください(8文字以上で、よくあるものや流出したものは使えません)。',
+  'Too many sessions. Please wait a minute and try again.': 'セッションが多すぎます。1分ほど待ってからもう一度お試しください。',
+  'Daily limit reached. See you tomorrow!': '今日の上限に達しました。また明日!',
   'Wrong email or password.': 'メールアドレスまたはパスワードが違います。',
   'Please confirm your email first. Check your inbox for the link.': '先にメールアドレスを確認してください。受信トレイのリンクを開いてください。',
   'An account with that email already exists.': 'このメールアドレスのアカウントはすでに存在します。',

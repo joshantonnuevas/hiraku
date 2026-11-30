@@ -1,6 +1,6 @@
 // Local dev server: generates config.js, then serves ./public on http://localhost:3000
 'use strict';
-require('./build-config.js');
+const { csp } = require('./build-config.js');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +14,6 @@ http.createServer((req, res) => {
   let file = path.normalize(path.join(ROOT, decodeURIComponent(pathname)));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(ROOT, 'index.html');
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'Content-Security-Policy': csp, 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' });
   fs.createReadStream(file).pipe(res);
 }).listen(PORT, () => console.log(`Hiraku is running at http://localhost:${PORT}`));

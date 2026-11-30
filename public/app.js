@@ -227,7 +227,7 @@ const ACHIEVEMENTS = [
 ];
 
 function avatar(u, cls = '') {
-  if (u.avatar) return `<img class="avatar ${cls}" src="${u.avatar}" alt="${esc(u.displayName)}">`;
+  if (u.avatar && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(u.avatar)) return `<img class="avatar ${cls}" src="${esc(u.avatar)}" alt="${esc(u.displayName)}" referrerpolicy="no-referrer">`;
   const hue = [...u.username].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
   return `<span class="avatar ${cls}" style="--h:${hue}" aria-label="${esc(u.displayName)}">${esc([...u.displayName][0]?.toUpperCase() || '?')}</span>`;
 }
@@ -348,7 +348,7 @@ function renderAuth(mode) {
           <label class="field"><span>${t('Display name')} <em>${t('(optional)')}</em></span><input name="displayName" maxlength="40" placeholder="${t('Enter your name')}"></label>
         </div>`}
         <label class="field"><span>${t('Password')}</span>
-          <div class="pw"><input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" required minlength="6" placeholder="${t(login ? 'Enter your password' : 'Create a password (6+ characters)')}"><button type="button" class="pw-toggle" aria-label="${t('Show password')}">👁</button></div>
+          <div class="pw"><input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" required ${login ? '' : 'minlength="8"'} placeholder="${t(login ? 'Enter your password' : 'Create a password (8+ characters)')}"><button type="button" class="pw-toggle" aria-label="${t('Show password')}">👁</button></div>
         </label>
         ${login ? '' : `<label class="field"><span>${t('Confirm password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your password')}"></label>`}
         <p class="form-error" id="authError" role="alert"></p>
@@ -1069,7 +1069,7 @@ function renderProfile() {
         </form>
         <form class="set-pane" data-p="password" id="pwForm" ${tab === 'password' ? '' : 'hidden'}>
           <label class="field"><span>${t('Current password')}</span><input name="current" type="password" autocomplete="current-password" required placeholder="${t('Enter your current password')}"></label>
-          <label class="field"><span>${t('New password')}</span><input name="next" type="password" autocomplete="new-password" minlength="6" required placeholder="${t('Create a new password (6+ characters)')}"></label>
+          <label class="field"><span>${t('New password')}</span><input name="next" type="password" autocomplete="new-password" minlength="8" required placeholder="${t('Create a new password (8+ characters)')}"></label>
           <label class="field"><span>${t('Confirm new password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your new password')}"></label>
           <p class="form-error" id="pwError"></p>
           <button class="btn primary">${t('Change password')}</button>
@@ -1144,7 +1144,7 @@ function renderProfile() {
   };
   $('#pwForm').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target; const err = $('#pwError'); err.textContent = '';
-    if (f.next.value.length < 6) return (err.textContent = t('New password must be at least 6 characters.'));
+    if (f.next.value.length < 8) return (err.textContent = t('New password must be at least 8 characters.'));
     if (f.next.value !== f.confirm.value) return (err.textContent = t('New passwords do not match.'));
     const btn = f.querySelector('.btn'); btn.disabled = true;
     try { await be.changePassword(f.current.value, f.next.value); f.reset(); toast(t('Password changed'), 'good'); }
