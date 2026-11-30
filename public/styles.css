@@ -600,3 +600,22 @@ button.avatar-link[aria-expanded="true"] .avatar { box-shadow: 0 0 0 3px var(--s
 .streak-card .heatmap-scroll { flex: 1; display: flex; align-items: center; }
 .streak-card .heatmap { margin: 0 auto; }
 .profile-grid > *, .home-grid > *, .profile-grid .col > * { min-width: 0; }
+/* lower profile row: recent sessions + study rhythm */
+.profile-grid.lower { grid-template-columns: 1fr 1fr; align-items: stretch; }
+.profile-grid.lower > .panel:last-child { display: flex; flex-direction: column; }
+.profile-grid.lower .rhythm { flex: 1; min-height: 130px; height: auto; }
+.profile-grid.lower .rhythm-facts { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+
+/* settings: full-width card that ends with its content */
+.panel.settings { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 32px; align-items: start; }
+.settings-nav h2 { margin-bottom: 1rem; }
+.tabs.vertical { flex-direction: column; gap: 4px; }
+.tabs.vertical button { flex: none; text-align: left; padding: .6em .8em; font-size: .9rem; }
+.settings-body { max-width: 560px; padding-top: 2px; }
+.settings-body .set-pane > .btn:last-child { margin-top: .2rem; }
+@media (max-width: 820px) {
+  .profile-grid.lower { grid-template-columns: 1fr; }
+  .panel.settings { grid-template-columns: 1fr; gap: 14px; }
+  .tabs.vertical { flex-direction: row; flex-wrap: wrap; }
+  .tabs.vertical button { flex: 1; text-align: center; }
+}

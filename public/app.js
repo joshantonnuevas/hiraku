@@ -941,23 +941,26 @@ function renderProfile() {
       </div>
     </section>
 
-    <section class="profile-grid">
-      <div class="col">
+    <section class="profile-grid lower">
       <div class="panel">
         <div class="panel-head"><h2>Recent sessions</h2></div>
-        ${u.history.length ? `<ul class="history">${u.history.slice(0, 8).map((h) => `<li>
+        ${u.history.length ? `<ul class="history">${u.history.slice(0, 5).map((h) => `<li>
           <span class="h-icon">${h.mode === 'challenge' ? '📝' : '🃏'}</span>
           <div><strong>${esc(h.label || (h.mode === 'challenge' ? 'Challenge' : 'Flashcards'))}</strong><span class="muted small">${timeAgo(h.at)} · ${fmtDuration(h.durationMs)}</span></div>
           <span class="h-score ${h.total && h.correct / h.total >= 0.8 ? 'good' : ''}">${h.correct}/${h.total}</span></li>`).join('')}</ul>`
           : '<p class="muted">No sessions yet. <a href="#/home">Start your first one →</a></p>'}
         </div>
         ${studyRhythm(u)}
-      </div>
-      <div class="panel settings">
-        <div class="panel-head"><h2>Settings</h2></div>
-        <div class="tabs small" id="setTabs">
-          ${[['profile', 'Profile'], ['password', 'Password'], ['look', 'Appearance'], ['danger', 'Account']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'active' : ''}">${l}</button>`).join('')}
+    </section>
+
+    <section class="panel settings">
+      <div class="settings-nav">
+        <h2>Settings</h2>
+        <div class="tabs vertical" id="setTabs">
+          ${[['profile', '👤 Profile'], ['password', '🔑 Password'], ['look', '🎨 Appearance'], ['danger', '🚪 Account']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'active' : ''}">${l}</button>`).join('')}
         </div>
+      </div>
+      <div class="settings-body">
         <form class="set-pane" data-p="profile" id="profileForm" ${tab === 'profile' ? '' : 'hidden'}>
           <label class="field"><span>Display name</span><input name="displayName" maxlength="40" value="${esc(u.displayName)}" required></label>
           <label class="field"><span>Bio</span><textarea name="bio" maxlength="160" rows="2" placeholder="Why are you learning Japanese?">${esc(u.bio)}</textarea></label>
@@ -974,6 +977,7 @@ function renderProfile() {
         </form>
         <div class="set-pane" data-p="look" ${tab === 'look' ? '' : 'hidden'}>
           <p class="opt-label">Theme</p>
+          <p class="muted small" style="margin-bottom:.8rem">System follows your device's setting. You can also switch any time with the sun/moon button at the top of every page.</p>
           <div class="seg small" id="themeSeg">${[['auto', '🖥 System'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${theme === v}">${l}</button>`).join('')}</div>
         </div>
         <div class="set-pane" data-p="danger" ${tab === 'danger' ? '' : 'hidden'}>
