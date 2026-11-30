@@ -575,7 +575,7 @@ function renderHome() {
     </section>
 
     <section>
-      <div class="section-head"><h2>${t('Reading Challenges')}</h2><p class="muted">${t('Read the word, type it in romaji or kana.')}</p></div>
+      <div class="section-head"><h2>${t('Reading Challenges')}</h2><p class="muted">${t('Read the word, type it in romaji or kana. Challenges earn XP.')}</p></div>
       <div class="challenges">
         ${Object.entries(CHALLENGES).map(([id, c]) => {
           const best = me.best[id];
@@ -592,7 +592,7 @@ function renderHome() {
 
     <section class="panel board">
       <div class="panel-head">
-        <div><h2>${t('Leaderboard')}${lang === 'ja' ? '' : ' <span class="kanji-jp" lang="ja">ランキング</span>'}</h2><p class="muted small">${t('Ranked by XP earned. Updates after every session.')}</p></div>
+        <div><h2>${t('Leaderboard')}${lang === 'ja' ? '' : ' <span class="kanji-jp" lang="ja">ランキング</span>'}</h2><p class="muted small">${t('Ranked by XP from Reading Challenges. Updates after every challenge.')}</p></div>
         <div class="seg small" id="boardSeg"><button data-v="week">${t('This Week')}</button><button data-v="all">${t('All Time')}</button></div>
       </div>
       <div id="board">${boardHtml(boardCache[boardPeriod])}</div>
@@ -796,7 +796,7 @@ function verdict(pct) {
   return ['だいじょうぶ', 'daijoubu', "It's okay, practice makes perfect"];
 }
 
-function renderSummary({ title, results, durationMs, extraStats = [], xpGain, actions, newBest, wordMode }) {
+function renderSummary({ title, results, durationMs, extraStats = [], xpGain, study, actions, newBest, wordMode }) {
   const correct = results.filter((r) => r.ok).length;
   const pct = results.length ? Math.round((correct / results.length) * 100) : 0;
   const [vJp, vRo, vEn] = verdict(pct);
@@ -810,10 +810,11 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, ac
     <h2><span lang="ja">${vJp}</span> <small>${vRo}</small></h2>
     <p class="muted">${t('{verdict} {title} complete.', { verdict: t(vEn), title: esc(title) })}</p>
     ${newBest ? `<p class="badge best">${t('🏆 New personal best!')}</p>` : ''}
+    ${study ? `<p class="muted small study-note">${t('Flashcards are for practice, so they give no XP. Earn XP and climb the leaderboard in the Reading Challenges.')}</p>` : ''}
     <div class="sum-stats">
       ${extraStats.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('')}
       <div><strong>${fmtDuration(durationMs)}</strong><span>${t('Time')}</span></div>
-      <div><strong>+${xpGain || 0}</strong><span>${t('XP Earned')}</span></div>
+      ${study ? `<div><strong>+${results.length}</strong><span>${t('Toward Daily Goal')}</span></div>` : `<div><strong>+${xpGain || 0}</strong><span>${t('XP Earned')}</span></div>`}
     </div>
     ${wordMode ? `<div class="vocab"><h3>${t('Words You Read')}</h3><ul>${results.map((r) => `<li class="${r.ok ? 'ok' : 'no'}"><span lang="ja">${r.k}</span><span>${r.romaji}</span><span class="muted">${r.emoji || ''} ${esc(r.meaning)}</span></li>`).join('')}</ul></div>`
       : missed.length ? `<div class="missed"><h3>${t('Review These')}</h3><div class="missed-grid">${missed.map((r) => `<div><span lang="ja">${r.k}</span><small>${r.romaji}</small></div>`).join('')}</div></div>`
@@ -925,7 +926,7 @@ async function runFlashcards(sess) {
     if (missed.length) actions.push({ label: t('Practice {n} Missed', { n: missed.length }), run: () => { pending = { type: 'cards', kind: sess.kind, source: 'missed', options: { from: run.sid }, timer, mode, label: t('Missed Cards') }; go('#/flashcards'); } });
     actions.push({ label: t('New Round'), run: () => { pending = sess.kind === 'kanji' ? newKanjiSession() : newDeckSession(); go('#/flashcards'); } });
     actions.push({ label: t('Home'), run: () => go('#/home') });
-    renderSummary({ title: label, results, durationMs, xpGain: r.xpGain, actions,
+    renderSummary({ title: label, results, durationMs, xpGain: r.xpGain, study: true, actions,
       extraStats: [[r.bestCombo ?? bestCombo, t('Best Combo')], [esc(fmtDuration(durationMs / results.length)), t('Per Card')]] });
   }
   function onKey(e) {

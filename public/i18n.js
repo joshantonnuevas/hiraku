@@ -292,4 +292,8 @@ const JA = {
   'You are #{rank} of {n} with {pts} XP.': 'あなたは{n}人中{rank}位({pts} XP)です。',
   'Show Me on the Leaderboard': 'ランキングに表示する',
   'Others see your display name, username, photo and XP.': '表示名、ユーザー名、写真、XPが他の人に表示されます。',
+  'Toward Daily Goal': '今日の目標へ',
+  'Flashcards are for practice, so they give no XP. Earn XP and climb the leaderboard in the Reading Challenges.': 'フラッシュカードは練習用なのでXPはもらえません。読みチャレンジでXPを獲得してランキングを上がろう。',
+  'Ranked by XP from Reading Challenges. Updates after every challenge.': '読みチャレンジで獲得したXPの順位です。チャレンジのたびに更新されます。',
+  'Read the word, type it in romaji or kana. Challenges earn XP.': '単語を読んで、ローマ字かかなで入力しよう。チャレンジでXPがもらえます。',
 };

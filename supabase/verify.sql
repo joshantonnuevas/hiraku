@@ -36,4 +36,7 @@ union all
 select 'leaderboard ready (signed-in players only)',
        case when to_regprocedure('public.leaderboard(text)') is null then 'FAIL: run 2026-11-30-leaderboard.sql'
             when has_function_privilege('anon', 'public.leaderboard(text)', 'execute') then 'FAIL: anonymous visitors can call it'
-            else 'OK' end;
+            else 'OK' end
+union all
+select 'flashcards give no XP (challenges only)',
+       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%when p_mode = ''challenge'' then v_ok * 3%' then 'OK' else 'FAIL: run 2026-11-30-flashcards-no-xp.sql' end;

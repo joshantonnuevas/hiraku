@@ -276,7 +276,7 @@ function demoBackend() {
       const perfect = verified.length >= 10 && vOk === verified.length && !selfN; if (perfect) s.perfect++;
       u.stats = s;
       if (mode === 'flashcards') for (const r of ses.results) { const k = (u.kanaStats[r.k.slice(r.k.indexOf(':') + 1)] ||= { s: 0, c: 0 }); k.s++; if (r.ok) k.c++; }
-      const xpGain = vOk * (mode === 'challenge' ? 3 : 1) + (perfect ? 10 : 0); u.xp += xpGain;
+      const xpGain = mode === 'challenge' ? vOk * 3 + (perfect ? 10 : 0) : 0; u.xp += xpGain; // flashcards are study-only
       let newBest = false;
       if (ses.challengeId && ses.score > (u.best[ses.challengeId] || 0)) { u.best[ses.challengeId] = ses.score; newBest = true; }
       u.history.unshift({ at: Date.now(), date: day, mode, label: ses.label, challengeId: ses.challengeId, total, correct: allOk, durationMs, score: ses.score, xp: xpGain });
