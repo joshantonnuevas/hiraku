@@ -730,3 +730,15 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
 @media (max-width: 400px) { #chartTabs button { padding: .45em .6em; font-size: .85rem; } }
 /* Narrow phones: the two flashcard modes stack so each label stays on one line */
 @media (max-width: 400px) { .seg[data-key=mode] { flex-direction: column; } .seg[data-key=mode] button { white-space: nowrap; } }
+
+/* Japanese has no spaces, so labels could break between any two characters. Keep words whole everywhere. */
+.seg button, .tabs a, .tabs button, .btn, .chip, .nav a { word-break: keep-all; }
+.tabs.vertical button, #chartTabs button { white-space: nowrap; }
+/* Phones/tablets: settings tabs as a tidy 2×2 grid, one line each */
+@media (max-width: 820px) {
+  .tabs.vertical { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tabs.vertical button { padding: .6em .4em; }
+}
+@media (max-width: 560px) { .tabs.vertical { grid-template-columns: 1fr 1fr; } }
+#themeSeg button { white-space: nowrap; }
+@media (max-width: 400px) { #themeSeg button { padding: .5em .3em; font-size: .82rem; } }
