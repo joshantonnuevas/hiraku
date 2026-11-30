@@ -119,6 +119,7 @@ const JA = {
   'Log in': 'ログイン', 'Create Account': '新規登録',
   'ようこそ! Welcome': 'ようこそ!', 'はじめまして! Nice to Meet You': 'はじめまして!',
   'Log in to start learning.': 'ログインして学習を始めましょう。',
+  'Could not start: {msg}': '開始できませんでした: {msg}',
   'Create a free account to track your progress.': '無料アカウントを作って進捗を記録しましょう。',
   'Email': 'メールアドレス', 'Username': 'ユーザー名', 'Display Name': '表示名', '(optional)': '(任意)',
   'Show password': 'パスワードを表示', 'Confirm Password': 'パスワード(確認)',

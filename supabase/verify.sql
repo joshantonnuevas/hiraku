@@ -22,4 +22,13 @@ union all
 select 'answer key loaded', case when count(*) >= 388 then 'OK (' || count(*) || ' items)' else 'FAIL: only ' || count(*) || ' items' end from public.items
 union all
 select 'answers are stored with what was typed',
-       case when pg_get_functiondef('public.submit_answer(uuid,int,text,int)'::regprocedure) like '%''a'', p_answer%' then 'OK' else 'FAIL: run 2026-11-30-answer-log.sql' end;
+       case when pg_get_functiondef('public.submit_answer(uuid,int,text,int)'::regprocedure) like '%''a'', p_answer%' then 'OK' else 'FAIL: run 2026-11-30-answer-log.sql' end
+union all
+select 'the server deals the cards (no client-chosen items)',
+       case when exists (select 1 from pg_proc where proname = 'start_session' and pronamespace = 'public'::regnamespace and pg_get_function_arguments(oid) like '%p_items%')
+            then 'FAIL: old start_session still exists'
+            when exists (select 1 from pg_proc where proname = 'start_session' and pronamespace = 'public'::regnamespace and pg_get_function_arguments(oid) like '%p_options%')
+            then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end
+union all
+select 'daily XP cap in place',
+       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%1000 - xp_24h%' then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end;

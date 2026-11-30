@@ -596,8 +596,7 @@ function renderHome() {
   $('#startCards').onclick = () => { pending = newDeckSession(); go('#/flashcards'); };
   const dw = $('#drillWeak');
   if (dw) dw.onclick = () => {
-    const cards = shuffle([...weak, ...weak].map(anyCard).filter(Boolean));
-    pending = { type: 'cards', cards, timer: 0, mode: 'type', label: t('Trouble Spots Drill') };
+    pending = { type: 'cards', source: 'weak', options: {}, timer: 0, mode: 'type', label: t('Trouble Spots Drill') };
     go('#/flashcards');
   };
 }
@@ -606,14 +605,15 @@ function newKanjiSession() {
   const deck = buildKanjiDeck(kconfig.cats);
   const all = kconfig.cats.length === KANJI_CATEGORIES.length;
   const names = KANJI_CATEGORIES.filter((c) => kconfig.cats.includes(c.id)).map((c) => t(c.name));
-  return { type: 'cards', kind: 'kanji', cards: shuffle(deck).slice(0, kconfig.count), timer: kconfig.timer, mode: kconfig.mode,
-    label: t('N5 Kanji') + (all ? '' : ` · ${names.join(t(', '))}`) };
+  return { type: 'cards', kind: 'kanji', source: 'kanji', options: { cats: kconfig.cats, count: String(kconfig.count) }, size: Math.min(deck.length, kconfig.count),
+    timer: kconfig.timer, mode: kconfig.mode, label: t('N5 Kanji') + (all ? '' : ` · ${names.join(t(', '))}`) };
 }
 function newDeckSession() {
   const deck = buildDeck(config);
   const names = { hiragana: t('Hiragana'), katakana: t('Katakana'), both: t('Hiragana + Katakana') };
   const extras = [config.dakuten && 'Dakuten', config.handakuten && 'Handakuten', config.yoon && 'Combinations'].filter(Boolean).map((x) => t(x));
-  return { type: 'cards', cards: shuffle(deck).slice(0, config.count), timer: config.timer, mode: config.mode, label: names[config.script] + (extras.length ? ` + ${extras.join(t(', '))}` : '') };
+  return { type: 'cards', source: 'kana', options: { script: config.script, dakuten: !!config.dakuten, handakuten: !!config.handakuten, yoon: !!config.yoon, count: String(config.count) },
+    size: Math.min(deck.length, config.count), timer: config.timer, mode: config.mode, label: names[config.script] + (extras.length ? ` + ${extras.join(t(', '))}` : '') };
 }
 
 // ---------------------------------------------------------------- shared session pieces
@@ -687,28 +687,41 @@ async function confirmQuit(answered) {
 // The server grades every answer. A run starts a session with the dealt items, sends each answer in order
 // (retrying briefly if the network drops) and finishes it; the browser's own grading is only instant feedback.
 const KEY = answerKey();
-function gradedRun({ kind, mode, challengeId, label, items }) {
-  let sid = null, failed = null;
-  let chain = be.startSession({ kind, mode, challengeId, label, items }).then((id) => { sid = id; }, (e) => { failed = e; });
+async function startRun(kind, mode, challengeId, options) {
+  const r = await be.startSession({ kind, mode, challengeId, options });
+  const sid = r.id; let failed = null; let chain = Promise.resolve();
   const send = (fn) => (chain = chain.then(async () => {
-    if (failed || !sid) return null;
+    if (failed) return null;
     for (let n = 0; ; n++) {
       try { return await fn(); } catch (e) {
         if (n >= 2 || /Invalid progress|expired/i.test(e.message)) { failed = e; return null; }
-        await new Promise((r) => setTimeout(r, 600 * (n + 1)));
+        await new Promise((res) => setTimeout(res, 600 * (n + 1)));
       }
     }
   }));
   return {
+    sid, items: r.items, mode: r.mode, label: r.label,
     answer: (index, text, ms = 0) => send(() => be.answer(sid, index, text, Math.round(ms))),
     hint: () => send(() => be.hint(sid)),
-    async finish() {
-      await chain;
-      if (!sid) throw failed || new Error('Could not save progress.');
-      return be.finishSession(sid, dateKey());
-    },
+    async finish() { await chain; return be.finishSession(sid, dateKey()); },
   };
 }
+// The server deals; this asks for a deck and shows a short loading state. Returns null (and goes home) if it can't start.
+async function dealRun(route, kind, mode, challengeId, options) {
+  app.innerHTML = '<div class="boot"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"></div>';
+  try {
+    const run = await startRun(kind, mode, challengeId, options);
+    return location.hash.startsWith(route) ? run : null;
+  } catch (e) { toast(t('Could not start: {msg}', { msg: t(e.message) }), 'bad'); go('#/home'); return null; }
+}
+const WORDS = new Map([...HIRAGANA_WORDS.map((w) => ['hw:' + w[0], w]), ...KATAKANA_WORDS.map((w) => ['kw:' + w[0], w])]);
+const itemCard = (id) => (id.startsWith('j:') ? kanjiCard(id.slice(2)) : id.startsWith('k:') ? cardFor(id.slice(2)) : null);
+function itemWord(id) {
+  if (id.startsWith('j:')) { const c = kanjiCard(id.slice(2)); return c && { id, k: c.kanji, meaning: c.meaning, emoji: '', romaji: c.romaji, reading: c.readings[0] }; }
+  const w = WORDS.get(id); return w && { id, k: w[0], meaning: w[1], emoji: w[2], romaji: kanaToRomaji(w[0]) };
+}
+// Labels saved by the server are English; show them in the current language piece by piece.
+const labelText = (l) => String(l || '').split(/( · | \+ |, )/).map((p) => (p === ', ' ? t(', ') : t(p))).join('');
 async function saveProgress(run) {
   try {
     const r = await run.finish();
@@ -759,10 +772,12 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, ac
 }
 
 // ---------------------------------------------------------------- flashcards
-function runFlashcards(sess) {
+async function runFlashcards(sess) {
   pending = null;
-  const { timer, mode, label } = sess;
-  const cards = sess.cards.slice(0, 300);
+  const run = await dealRun('#/flashcards', 'cards', sess.mode, null, { source: sess.source, ...sess.options });
+  if (!run) return;
+  const { timer, label } = sess; const mode = run.mode;
+  const cards = run.items.map(itemCard).filter(Boolean);
   const typing = mode !== 'flip';
   const placeholder = t(mode === 'meaning' ? 'Type the meaning in English' : 'Type in romaji or kana');
   if (!cards.length) return go('#/home');
@@ -770,7 +785,6 @@ function runFlashcards(sess) {
   const stage = $('#stage');
   let i = 0, combo = 0, bestCombo = 0, waiting = false, stopTimer = () => {}, autoNext;
   const results = []; const t0 = Date.now();
-  const run = gradedRun({ kind: 'cards', mode, label, items: cards.map(cardItem) });
 
   stage.innerHTML = `
     <div class="combo" id="combo" aria-live="polite"></div>
@@ -851,7 +865,7 @@ function runFlashcards(sess) {
     if (early && location.hash !== '#/flashcards') return;
     const missed = results.filter((x) => !x.ok).map((x) => anyCard(x.k)).filter(Boolean);
     const actions = [];
-    if (missed.length) actions.push({ label: t('Practice {n} Missed', { n: missed.length }), run: () => { pending = { type: 'cards', kind: sess.kind, cards: shuffle(missed), timer, mode, label: t('Missed Cards') }; go('#/flashcards'); } });
+    if (missed.length) actions.push({ label: t('Practice {n} Missed', { n: missed.length }), run: () => { pending = { type: 'cards', kind: sess.kind, source: 'missed', options: { from: run.sid }, timer, mode, label: t('Missed Cards') }; go('#/flashcards'); } });
     actions.push({ label: t('New Round'), run: () => { pending = sess.kind === 'kanji' ? newKanjiSession() : newDeckSession(); go('#/flashcards'); } });
     actions.push({ label: t('Home'), run: () => go('#/home') });
     renderSummary({ title: label, results, durationMs, xpGain: r.xpGain, actions,
@@ -891,15 +905,11 @@ function runFlashcards(sess) {
 }
 
 // ---------------------------------------------------------------- word challenges
-function runChallenge(id) {
+async function runChallenge(id) {
   const def = CHALLENGES[id]; if (!def) return go('#/home');
-  const toCard = (w) => ({ id: (w[3] === 'katakana' ? 'kw:' : 'hw:') + w[0], k: w[0], meaning: w[1], emoji: w[2], romaji: kanaToRomaji(w[0]) });
-  let words;
-  if (id === 'hiragana') words = shuffle(HIRAGANA_WORDS).slice(0, 10).map(toCard);
-  else if (id === 'katakana') words = shuffle(KATAKANA_WORDS).slice(0, 10).map((w) => toCard([...w, 'katakana']));
-  else if (id === 'kanji') words = shuffle(ALL_KANJI).slice(0, 10).map((c) => ({ id: cardItem(c), k: c.kanji, meaning: c.meaning, emoji: '', romaji: c.romaji, reading: c.readings[0] }));
-  else if (id === 'daily') words = shuffle(allWords(), seeded('daily' + dateKey())).slice(0, 8).map(toCard);
-  else words = shuffle(allWords()).map(toCard);
+  const run = await dealRun('#/challenge', 'challenge', 'type', id, id === 'daily' ? { day: dateKey() } : {});
+  if (!run) return;
+  const words = run.items.map(itemWord).filter(Boolean);
   const sprint = id === 'sprint';
   const SPRINT_SECONDS = 60;
   app.innerHTML = sessionShell({ label: t(def.name), counter: sprint ? t('{n} read', { n: 0 }) : `1 / ${words.length}` });
@@ -917,7 +927,6 @@ function runChallenge(id) {
   let i = 0, score = 0, hints = 0, waiting = false, wordStart = 0, autoNext, stopTimer = () => {};
   const results = []; const t0 = Date.now();
   const wcard = $('#wcard'), input = $('#ans');
-  const run = gradedRun({ kind: 'challenge', mode: 'type', challengeId: id, label: t(def.name), items: words.map((w) => w.id) });
 
   function show() {
     const w = words[i]; waiting = false; hints = 0; wordStart = Date.now();
@@ -1104,7 +1113,7 @@ function renderProfile() {
         <div class="panel-head"><h2>${t('Recent Sessions')}</h2></div>
         ${u.history.length ? `<ul class="history">${u.history.slice(0, 5).map((h) => `<li>
           <span class="h-icon">${h.mode === 'challenge' ? '📝' : '🃏'}</span>
-          <div><strong>${esc(t(h.label || (h.mode === 'challenge' ? 'Challenge' : 'Flashcards')))}</strong><span class="muted small">${timeAgo(h.at)} · ${fmtDuration(h.durationMs)}</span></div>
+          <div><strong>${esc(labelText(h.label || (h.mode === 'challenge' ? 'Challenge' : 'Flashcards')))}</strong><span class="muted small">${timeAgo(h.at)} · ${fmtDuration(h.durationMs)}</span></div>
           <span class="h-score ${h.total && h.correct / h.total >= 0.8 ? 'good' : ''}">${h.correct}/${h.total}</span></li>`).join('')}</ul>`
           : `<p class="muted">${t('No sessions yet.')} <a href="#/home">${t('Start your first one →')}</a></p>`}
         </div>

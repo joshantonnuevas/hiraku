@@ -2,7 +2,7 @@
 // Both expose the same async API and return users in the same shape:
 // { id, email, username, displayName, bio, avatar, dailyGoal, createdAt, xp, stats, activity, kanaStats, best, history }
 
-import { answerKey, gradeItem, challengePoints } from './items.js';
+import { answerKey, gradeItem, challengePoints, CATEGORY_NAMES } from './items.js';
 
 const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
@@ -112,7 +112,8 @@ async function supabaseBackend(url, key) {
       await wrap(sb.auth.updateUser({ password: next }));
     },
     // Graded play: the server deals, grades every answer and computes the score. The browser never reports results.
-    startSession(p) { return wrap(sb.rpc('start_session', { p_kind: p.kind, p_mode: p.mode, p_challenge_id: p.challengeId || null, p_label: p.label || '', p_items: p.items })); },
+    // Returns { id, items, mode, label }: the server picks the cards; the browser only names a mode and options.
+    startSession(p) { return wrap(sb.rpc('start_session', { p_kind: p.kind, p_mode: p.mode, p_challenge_id: p.challengeId || null, p_options: p.options || {} })); },
     answer(sid, index, text, ms) { return wrap(sb.rpc('submit_answer', { p_session: sid, p_index: index, p_answer: text, p_ms: ms })); },
     async hint(sid) { await wrap(sb.rpc('session_hint', { p_session: sid })); },
     async finishSession(sid, day) {
@@ -139,7 +140,6 @@ function demoBackend() {
   const current = (db) => db.users[db.current] || fail('Please log in again.');
   // Graded sessions, mirroring the server: same answer key, same timing rules, same scoring.
   const sessions = new Map(); let ANSWERS;
-  const POOLS = { hiragana: ['hw'], katakana: ['kw'], kanji: ['j'], daily: ['hw', 'kw'], sprint: ['hw', 'kw'] };
   const mine = (sid) => { const s = sessions.get(sid); if (!s || s.user !== current(load()).id) fail('Invalid progress data'); return s; };
 
   return {
@@ -179,17 +179,51 @@ function demoBackend() {
       if (next.length < 8) fail('New password must be at least 8 characters.');
       await this.verifyPassword(cur); const db = load(); current(db).pw = await hash(next); save(db);
     },
-    async startSession({ kind, mode, challengeId, label, items }) {
+    async startSession({ kind, mode, challengeId, options = {} }) {
       const u = current(load()); ANSWERS ||= answerKey();
-      let pools, max;
-      if (kind === 'cards' && ['type', 'meaning', 'flip'].includes(mode)) { challengeId = null; pools = mode === 'meaning' ? ['j'] : ['k', 'j']; max = 300; }
-      else if (kind === 'challenge' && POOLS[challengeId]) { mode = 'type'; pools = POOLS[challengeId]; max = challengeId === 'sprint' ? 200 : challengeId === 'daily' ? 8 : 10; }
-      else fail('Invalid progress data');
-      if (!items?.length || items.length > max || items.some((id) => !pools.includes(ANSWERS.get(id)?.pool))) fail('Invalid progress data');
+      const all = [...ANSWERS].map(([id, it]) => ({ id, ...it }));
+      const pick = (list, n) => list.map((x) => [Math.random(), x.id]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
+      const n = { 10: 10, 20: 20, 50: 50 }[options.count] || 300;
+      let items, label;
+      if (kind === 'cards') {
+        challengeId = null;
+        if (!['type', 'meaning', 'flip'].includes(mode)) fail('Invalid progress data');
+        if (options.source === 'kana' && mode !== 'meaning') {
+          const sc = options.script, { dakuten: d, handakuten: hd, yoon: y } = options;
+          items = pick(all.filter((x) => x.pool === 'k' && ((x.script === 'h' && sc !== 'katakana') || (x.script === 'k' && sc !== 'hiragana'))
+            && (x.grp === 'basic' || (x.grp === 'dakuten' && d) || (x.grp === 'handakuten' && hd)) && (!x.yoon || y)), n);
+          label = { hiragana: 'Hiragana', katakana: 'Katakana', both: 'Hiragana + Katakana' }[sc] + ([d && 'Dakuten', hd && 'Handakuten', y && 'Combinations'].some(Boolean) ? ' + ' + [d && 'Dakuten', hd && 'Handakuten', y && 'Combinations'].filter(Boolean).join(', ') : '');
+        } else if (options.source === 'kanji') {
+          const cats = Object.keys(CATEGORY_NAMES).filter((c) => (options.cats || []).includes(c));
+          if (!cats.length) fail('Invalid progress data');
+          items = pick(all.filter((x) => x.pool === 'j' && cats.includes(x.cat)), n);
+          label = 'N5 Kanji' + (cats.length === Object.keys(CATEGORY_NAMES).length ? '' : ' · ' + cats.map((c) => CATEGORY_NAMES[c]).join(', '));
+        } else if (options.source === 'weak' && mode !== 'meaning') {
+          const weak = Object.entries(u.kanaStats).filter(([, v]) => v.s >= 3 && v.c / v.s < 0.75).sort((a, b) => a[1].c / a[1].s - b[1].c / b[1].s).slice(0, 8)
+            .map(([k]) => (ANSWERS.has('k:' + k) ? 'k:' + k : 'j:' + k)).filter((id) => ANSWERS.has(id));
+          items = pick([...weak, ...weak].map((id) => ({ id })), 16); label = 'Trouble Spots Drill';
+        } else if (options.source === 'missed') {
+          const prev = sessions.get(options.from);
+          if (!prev || prev.user !== u.id || !prev.finished || prev.kind !== 'cards') fail('Invalid progress data');
+          mode = prev.mode; items = pick(prev.results.filter((r) => !r.ok).map((r) => ({ id: r.k })), 300); label = 'Missed Cards';
+        } else fail('Invalid progress data');
+      } else if (kind === 'challenge') {
+        mode = 'type';
+        const pool = (p) => all.filter((x) => p.includes(x.pool));
+        if (challengeId === 'hiragana') { items = pick(pool(['hw']), 10); label = 'Hiragana Words'; }
+        else if (challengeId === 'katakana') { items = pick(pool(['kw']), 10); label = 'Katakana Words'; }
+        else if (challengeId === 'kanji') { items = pick(pool(['j']), 10); label = 'Kanji Words'; }
+        else if (challengeId === 'sprint') { items = pick(pool(['hw', 'kw']), 300); label = 'Time Attack'; }
+        else if (challengeId === 'daily') {
+          const day = String(options.day || ''); let h = 0; const score = (id) => { h = 0; for (const ch of day + id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0; return h; };
+          items = pool(['hw', 'kw']).map((x) => [score(x.id), x.id]).sort((a, b) => a[0] - b[0]).slice(0, 8).map((x) => x[1]); label = 'Daily Set';
+        } else fail('Invalid progress data');
+      } else fail('Invalid progress data');
+      if (!items?.length) fail('Invalid progress data');
       const sid = crypto.randomUUID();
-      sessions.set(sid, { user: u.id, kind, mode, challengeId, label: String(label || '').replace(/[<>]/g, '').slice(0, 60), items: [...items],
+      sessions.set(sid, { user: u.id, kind, mode, challengeId, label, items,
         startedAt: Date.now(), lastAt: Date.now(), answered: 0, hints: 0, score: 0, combo: 0, bestCombo: 0, results: [], finished: false });
-      return sid;
+      return { id: sid, items, mode, label };
     },
     async answer(sid, index, text, ms) {
       const s = mine(sid);
@@ -199,10 +233,14 @@ function demoBackend() {
       const elapsed = (Date.now() - s.startedAt) / 1000;
       if (elapsed > 10800) fail('This session expired. Please start a new one.');
       if (s.challengeId === 'sprint' && elapsed > 65) return { ok: false, pts: 0, score: s.score, combo: s.combo, counted: false };
-      const self = s.mode === 'flip'; const counted = elapsed >= (s.answered + 1) * 0.35;
+      const pace = s.kind === 'challenge' ? 1.5 : s.mode === 'meaning' ? 1 : s.mode === 'flip' ? 0.5 : 0.8;
+      const self = s.mode === 'flip'; const counted = elapsed + 1.5 >= (s.answered + 1) * pace;
+      const gap = (Date.now() - (s.answered ? s.lastAt : s.startedAt)) / 1000;
+      const prevOk = !s.answered || s.results[s.answered - 1].ok;
+      const secs = !s.answered ? gap : prevOk ? gap - 1.1 : Math.max(0, ms || 0) / 1000;
       const sent = String(text || '').slice(0, 60);
       const ok = counted && (self ? sent === 'known' : gradeItem(ANSWERS.get(s.items[index]), s.mode, sent));
-      const pts = ok && s.kind === 'challenge' ? (s.challengeId === 'sprint' ? 1 : challengePoints(Math.max(0, ms || 0) / 1000, s.hints)) : 0;
+      const pts = ok && s.kind === 'challenge' ? (s.challengeId === 'sprint' ? 1 : challengePoints(secs, s.hints)) : 0;
       s.combo = ok ? s.combo + 1 : 0; s.bestCombo = Math.max(s.bestCombo, s.combo);
       s.answered++; s.lastAt = Date.now(); s.hints = 0; s.score += pts;
       s.results.push({ k: s.items[index], ok, self, pts });
