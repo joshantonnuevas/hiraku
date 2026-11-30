@@ -114,8 +114,8 @@ const JA = {
   'Open the door to Japanese. Learn all 92 basic kana, their dakuten and handakuten forms, and read your first real words.':
     '日本語への扉をひらこう。基本のかな92字と濁音・半濁音を覚えて、本物の単語を読んでみましょう。',
   'Log in': 'ログイン', 'Create account': '新規登録',
-  'おかえり! Welcome back': 'おかえりなさい!', 'はじめまして! Nice to meet you': 'はじめまして!',
-  'Log in to continue your streak.': 'ログインして連続記録を続けましょう。',
+  'ようこそ! Welcome': 'ようこそ!', 'はじめまして! Nice to meet you': 'はじめまして!',
+  'Log in to start learning.': 'ログインして学習を始めましょう。',
   'Create a free account to track your progress.': '無料アカウントを作って進捗を記録しましょう。',
   'Email': 'メールアドレス', 'Username': 'ユーザー名', 'Display name': '表示名', '(optional)': '(任意)',
   'Show password': 'パスワードを表示', 'Confirm password': 'パスワード(確認)',

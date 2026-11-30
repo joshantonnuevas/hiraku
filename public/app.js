@@ -343,8 +343,8 @@ function renderAuth(mode) {
           <a href="#/login" role="tab" aria-selected="${login}" class="${login ? 'active' : ''}">${t('Log in')}</a>
           <a href="#/register" role="tab" aria-selected="${!login}" class="${!login ? 'active' : ''}">${t('Create account')}</a>
         </div>
-        <h1>${t(login ? 'おかえり! Welcome back' : 'はじめまして! Nice to meet you')}</h1>
-        <p class="muted">${t(login ? 'Log in to continue your streak.' : 'Create a free account to track your progress.')}</p>
+        <h1>${t(login ? 'ようこそ! Welcome' : 'はじめまして! Nice to meet you')}</h1>
+        <p class="muted">${t(login ? 'Log in to start learning.' : 'Create a free account to track your progress.')}</p>
         <label class="field"><span>${t('Email')}</span><input name="email" type="email" autocomplete="email" required placeholder="${t('Enter your email')}"></label>
         ${login ? '' : `<div class="field-row">
           <label class="field"><span>${t('Username')}</span><input name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="${t('Enter a username')}"></label>
