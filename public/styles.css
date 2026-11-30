@@ -783,7 +783,9 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
 .board-podium .b-rank { font-size: 1.45rem; }
 .b-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .b-name strong, .b-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.b-name em { font-style: normal; font-size: .72rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: .05em .5em; margin-left: .2em; vertical-align: 1px; }
+.b-name strong { display: flex; align-items: center; min-width: 0; }
+.b-name strong > span { overflow: hidden; text-overflow: ellipsis; }
+.b-name em { display: inline-flex; align-items: center; justify-content: center; height: 1.45em; padding: 0 .55em; margin-left: .35em; font-style: normal; font-size: .72rem; font-weight: 700; line-height: 1; color: var(--accent); background: var(--accent-soft); border-radius: 999px; flex: none; }
 .board li.me .b-name em { background: var(--surface); }
 .b-name small { color: var(--muted); font-size: .78rem; }
 .b-pts { flex: none; font-family: var(--font-round); font-weight: 900; font-size: 1.05rem; text-align: right; }

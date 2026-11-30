@@ -442,7 +442,7 @@ function boardRow(r, top) {
   const who = { avatar: r.avatar, displayName: r.name || r.username, username: r.username || '?' };
   return `<li class="${top ? 'podium' : ''} ${r.me ? 'me' : ''}">
     <span class="b-rank">${top && r.rank <= 3 ? MEDALS[r.rank - 1] : r.rank}</span>${avatar(who, 'sm')}
-    <span class="b-name"><strong>${esc(who.displayName)}${r.me ? ` <em>${t('You')}</em>` : ''}</strong><small>Lv ${level(r.xp).n} · @${esc(r.username)}</small></span>
+    <span class="b-name"><strong><span>${esc(who.displayName)}</span>${r.me ? ` <em>${t('You')}</em>` : ''}</strong><small>Lv ${level(r.xp).n} · @${esc(r.username)}</small></span>
     <span class="b-pts">${Number(r.pts).toLocaleString()}<small>XP</small></span></li>`;
 }
 function boardHtml(d) {
