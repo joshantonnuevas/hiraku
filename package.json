@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/dev.js",
-    "build": "node scripts/build-config.js"
+    "build": "node scripts/build-config.js",
+    "items": "node --no-warnings scripts/gen-items.mjs"
   },
   "engines": {
     "node": ">=18"

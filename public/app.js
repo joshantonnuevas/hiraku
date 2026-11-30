@@ -1,8 +1,9 @@
-import { buildDeck, cardFor, toKata, GRID, ALL_HIRAGANA, kanaToRomaji, syllables, isCorrect, romajiOf } from './kana.js';
+import { buildDeck, cardFor, toKata, GRID, ALL_HIRAGANA, kanaToRomaji, syllables, romajiOf } from './kana.js';
 import { HIRAGANA_WORDS, KATAKANA_WORDS } from './words.js';
 import { createBackend } from './backend.js';
 import { t, lang, setLang, locale } from './i18n.js';
-import { KANJI_CATEGORIES, ALL_KANJI, kanjiCard, isKanjiWord, buildKanjiDeck, meaningCorrect, readingCorrect } from './kanji.js';
+import { KANJI_CATEGORIES, ALL_KANJI, kanjiCard, isKanjiWord, buildKanjiDeck } from './kanji.js';
+import { answerKey, cardItem, answerText, gradeItem, challengePoints } from './items.js';
 
 // ---------------------------------------------------------------- utilities
 const $ = (s, r = document) => r.querySelector(s);
@@ -211,10 +212,12 @@ function weakKana(kanaStats = {}) {
     .sort((a, b) => a[1].c / a[1].s - b[1].c / b[1].s).slice(0, 8).map(([k]) => k);
 }
 
+// Every answer counts as a review, including self-checked (flip) ones; accuracy uses checked answers only.
+const reviews = (u) => (u.stats.reviewed || 0) + (u.stats.selfChecked || 0);
 const ACHIEVEMENTS = [
   { id: 'first', icon: '初', name: 'First Steps', desc: 'Finish your first session', test: (u) => u.stats.sessions >= 1 },
-  { id: 'hundred', icon: '百', name: 'Century', desc: 'Review 100 cards or words', test: (u) => u.stats.reviewed >= 100 },
-  { id: 'thousand', icon: '千', name: 'Thousand Cranes', desc: 'Review 1,000 cards or words', test: (u) => u.stats.reviewed >= 1000 },
+  { id: 'hundred', icon: '百', name: 'Century', desc: 'Review 100 cards or words', test: (u) => reviews(u) >= 100 },
+  { id: 'thousand', icon: '千', name: 'Thousand Cranes', desc: 'Review 1,000 cards or words', test: (u) => reviews(u) >= 1000 },
   { id: 'streak3', icon: '炎', name: 'Kindling', desc: 'Reach a 3-day streak', test: (u, s) => s.longest >= 3 },
   { id: 'streak7', icon: '週', name: 'Full Week', desc: 'Reach a 7-day streak', test: (u, s) => s.longest >= 7 },
   { id: 'streak30', icon: '月', name: 'Moon Cycle', desc: 'Reach a 30-day streak', test: (u, s) => s.longest >= 30 },
@@ -657,9 +660,35 @@ async function confirmQuit(answered) {
   return false;
 }
 
-async function saveProgress(payload) {
+// The server grades every answer. A run starts a session with the dealt items, sends each answer in order
+// (retrying briefly if the network drops) and finishes it; the browser's own grading is only instant feedback.
+const KEY = answerKey();
+function gradedRun({ kind, mode, challengeId, label, items }) {
+  let sid = null, legacy = false, failed = null;
+  let chain = be.startSession({ kind, mode, challengeId, label, items }).then((id) => { sid = id; legacy = !id; }, (e) => { failed = e; });
+  const send = (fn) => (chain = chain.then(async () => {
+    if (failed || legacy) return null;
+    for (let n = 0; ; n++) {
+      try { return await fn(); } catch (e) {
+        if (n >= 2 || /Invalid progress|expired/i.test(e.message)) { failed = e; return null; }
+        await new Promise((r) => setTimeout(r, 600 * (n + 1)));
+      }
+    }
+  }));
+  return {
+    answer: (index, text, ms = 0) => send(() => be.answer(sid, index, text, Math.round(ms))),
+    hint: () => send(() => be.hint(sid)),
+    async finish(legacyPayload) {
+      await chain;
+      if (legacy) return be.recordProgress({ date: dateKey(), ...legacyPayload });
+      if (!sid) throw failed;
+      return be.finishSession(sid, dateKey());
+    },
+  };
+}
+async function saveProgress(run, legacyPayload) {
   try {
-    const r = await be.recordProgress({ date: dateKey(), ...payload });
+    const r = await run.finish(legacyPayload);
     const before = level(me.xp).n; me = r.user;
     if (level(me.xp).n > before) toast(t('Level up! You reached level {n} 🎉', { n: level(me.xp).n }), 'good');
     return r;
@@ -709,7 +738,8 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, ac
 // ---------------------------------------------------------------- flashcards
 function runFlashcards(sess) {
   pending = null;
-  const { cards, timer, mode, label } = sess;
+  const { timer, mode, label } = sess;
+  const cards = sess.cards.slice(0, 300);
   const typing = mode !== 'flip';
   const placeholder = t(mode === 'meaning' ? 'Type the meaning in English' : 'Type the romaji');
   if (!cards.length) return go('#/home');
@@ -717,6 +747,7 @@ function runFlashcards(sess) {
   const stage = $('#stage');
   let i = 0, combo = 0, bestCombo = 0, waiting = false, stopTimer = () => {}, autoNext;
   const results = []; const t0 = Date.now();
+  const run = gradedRun({ kind: 'cards', mode, label, items: cards.map(cardItem) });
 
   stage.innerHTML = `
     <div class="combo" id="combo" aria-live="polite"></div>
@@ -760,16 +791,17 @@ function runFlashcards(sess) {
     else { flip(); grade(false, t("⏱ time's up")); }
   }
   function flip() { card.classList.add('flipped'); if (mode === 'flip') { $('#grade').hidden = false; $('#flipBtn').hidden = true; } }
-  function record(ok) {
+  function record(ok, sent) {
     const c = cards[i];
+    run.answer(i, sent);
     results.push({ k: c.kana, ok, romaji: c.romaji, meaning: c.meaning }); updateLiveSide(results);
     combo = ok ? combo + 1 : 0; bestCombo = Math.max(bestCombo, combo);
     const cb = $('#combo');
     cb.textContent = combo >= 3 ? t('{n} in a row 🔥', { n: combo }) : ''; cb.classList.remove('pop'); void cb.offsetWidth; if (combo >= 3) cb.classList.add('pop');
   }
-  function answer(ok, given) {
+  function answer(ok, given, sent = '') {
     if (waiting) return; waiting = true; stopTimer();
-    record(ok);
+    record(ok, sent);
     card.classList.add('flipped', ok ? 'right' : 'wrong');
     $('#given').textContent = ok ? t('Correct!') : given ? t('You typed “{v}”', { v: given }) : t('Not quite');
     if (typing) $('#ans').disabled = !ok;
@@ -778,7 +810,7 @@ function runFlashcards(sess) {
   }
   function grade(ok, given) {
     if (waiting) return; waiting = true; stopTimer();
-    record(ok); card.classList.add(ok ? 'right' : 'wrong');
+    record(ok, ok ? 'known' : 'missed'); card.classList.add(ok ? 'right' : 'wrong');
     if (given) $('#given').textContent = given;
     autoNext = setTimeout(next, ok ? 350 : 900);
   }
@@ -793,7 +825,7 @@ function runFlashcards(sess) {
     if (!results.length) return go('#/home');
     $('#stage').innerHTML = `<p class="muted center">${t('Saving…')}</p>`;
     const correct = results.filter((r) => r.ok).length;
-    const r = await saveProgress({ mode: 'flashcards', label, total: results.length, correct, durationMs, results: results.map(({ k, ok }) => ({ k, ok })) });
+    const r = await saveProgress(run, { mode: 'flashcards', label, total: results.length, correct, durationMs, results: results.map(({ k, ok }) => ({ k, ok })) });
     if (early && location.hash !== '#/flashcards') return;
     const missed = results.filter((x) => !x.ok).map((x) => anyCard(x.k)).filter(Boolean);
     const actions = [];
@@ -801,7 +833,7 @@ function runFlashcards(sess) {
     actions.push({ label: t('New round'), run: () => { pending = sess.kind === 'kanji' ? newKanjiSession() : newDeckSession(); go('#/flashcards'); } });
     actions.push({ label: t('Home'), run: () => go('#/home') });
     renderSummary({ title: label, results, durationMs, xpGain: r.xpGain, actions,
-      extraStats: [[bestCombo, t('Best combo')], [esc(fmtDuration(durationMs / results.length)), t('Per card')]] });
+      extraStats: [[r.bestCombo ?? bestCombo, t('Best combo')], [esc(fmtDuration(durationMs / results.length)), t('Per card')]] });
   }
   function onKey(e) {
     if (document.querySelector('.modal-wrap')) return;
@@ -825,8 +857,8 @@ function runFlashcards(sess) {
       e.preventDefault();
       if (waiting) { if (card.classList.contains('wrong')) next(); return; }
       const v = $('#ans').value.trim(); if (!v) return;
-      const c = cards[i];
-      answer(mode === 'meaning' ? meaningCorrect(v, c.meaning || '') : c.script === 'kanji' ? readingCorrect(v, c) : isCorrect(v, [c.romaji, ...c.alt]), v);
+      const sent = answerText(mode, v);
+      answer(gradeItem(KEY.get(cardItem(cards[i])), mode, sent), v, sent);
     };
     $('#idk').onclick = () => { if (!waiting) answer(false); else if (card.classList.contains('wrong')) next(); };
   } else {
@@ -839,11 +871,11 @@ function runFlashcards(sess) {
 // ---------------------------------------------------------------- word challenges
 function runChallenge(id) {
   const def = CHALLENGES[id]; if (!def) return go('#/home');
-  const toCard = (w) => ({ k: w[0], meaning: w[1], emoji: w[2], romaji: kanaToRomaji(w[0]) });
+  const toCard = (w) => ({ id: (w[3] === 'katakana' ? 'kw:' : 'hw:') + w[0], k: w[0], meaning: w[1], emoji: w[2], romaji: kanaToRomaji(w[0]) });
   let words;
   if (id === 'hiragana') words = shuffle(HIRAGANA_WORDS).slice(0, 10).map(toCard);
-  else if (id === 'katakana') words = shuffle(KATAKANA_WORDS).slice(0, 10).map(toCard);
-  else if (id === 'kanji') words = shuffle(ALL_KANJI).slice(0, 10).map((c) => ({ k: c.kanji, meaning: c.meaning, emoji: '', romaji: c.romaji, alts: c.alt, reading: c.readings[0] }));
+  else if (id === 'katakana') words = shuffle(KATAKANA_WORDS).slice(0, 10).map((w) => toCard([...w, 'katakana']));
+  else if (id === 'kanji') words = shuffle(ALL_KANJI).slice(0, 10).map((c) => ({ id: cardItem(c), k: c.kanji, meaning: c.meaning, emoji: '', romaji: c.romaji, reading: c.readings[0] }));
   else if (id === 'daily') words = shuffle(allWords(), seeded('daily' + dateKey())).slice(0, 8).map(toCard);
   else words = shuffle(allWords()).map(toCard);
   const sprint = id === 'sprint';
@@ -863,6 +895,7 @@ function runChallenge(id) {
   let i = 0, score = 0, hints = 0, waiting = false, wordStart = 0, autoNext, stopTimer = () => {};
   const results = []; const t0 = Date.now();
   const wcard = $('#wcard'), input = $('#ans');
+  const run = gradedRun({ kind: 'challenge', mode: 'type', challengeId: id, label: t(def.name), items: words.map((w) => w.id) });
 
   function show() {
     const w = words[i]; waiting = false; hints = 0; wordStart = Date.now();
@@ -879,14 +912,16 @@ function runChallenge(id) {
   function hint() {
     if (waiting) return;
     const spans = $$('#reveal span:not(.shown)'); if (!spans.length) return;
-    spans[0].classList.add('shown'); hints++;
+    spans[0].classList.add('shown'); hints++; run.hint();
   }
-  function answer(ok, given) {
+  function answer(ok, given, sent = '') {
     if (waiting) return; waiting = true;
     const w = words[i]; const secs = (Date.now() - wordStart) / 1000;
     let pts = 0;
-    if (ok) pts = sprint ? 1 : Math.max(2, 10 + Math.min(5, Math.max(0, Math.round(5 - (secs - 3) * 0.7))) - hints * 3);
+    if (ok) pts = sprint ? 1 : challengePoints(secs, hints);
     score += pts; $('#score').textContent = score;
+    // The server's score is the one that counts; show it as soon as it arrives.
+    run.answer(i, sent, secs * 1000).then((r) => { if (r && typeof r.score === 'number' && $('#score')) { score = r.score; $('#score').textContent = score; } });
     results.push({ ...w, ok }); updateLiveSide(results);
     wcard.classList.add(ok ? 'right' : 'wrong');
     $$('#reveal span').forEach((s) => s.classList.add('shown'));
@@ -906,8 +941,9 @@ function runChallenge(id) {
     if (!results.length) return go('#/home');
     stage.innerHTML = `<p class="muted center">${t('Saving…')}</p>`;
     const correct = results.filter((r) => r.ok).length;
-    const finalScore = sprint ? correct : score;
-    const r = await saveProgress({ mode: 'challenge', challengeId: id, label: t(def.name), total: results.length, correct, durationMs, score: finalScore });
+    const local = sprint ? correct : score;
+    const r = await saveProgress(run, { mode: 'challenge', challengeId: id, label: t(def.name), total: results.length, correct, durationMs, score: local });
+    const finalScore = r.score ?? local;
     if (early && !location.hash.startsWith('#/challenge')) return;
     renderSummary({
       title: t(def.name), results, durationMs, xpGain: r.xpGain, newBest: r.newBest, wordMode: true,
@@ -933,7 +969,8 @@ function runChallenge(id) {
     e.preventDefault();
     if (waiting) { if (!sprint && wcard.classList.contains('wrong')) next(); return; }
     const v = input.value.trim(); if (!v) return;
-    answer(isCorrect(v, words[i].alts || [words[i].romaji]), v);
+    const sent = answerText('type', v);
+    answer(gradeItem(KEY.get(words[i].id), 'type', sent), v, sent);
   };
   $('#skip').onclick = () => { if (!waiting) answer(false); else if (wcard.classList.contains('wrong')) next(); input.focus(); };
   $('#hintBtn') && ($('#hintBtn').onclick = () => { hint(); input.focus(); });
@@ -1012,7 +1049,7 @@ function renderProfile() {
     <section class="stat-tiles">
       <div class="tile fire"><span class="t-icon">🔥</span><strong>${s.current}</strong><span>${t('Current streak')}</span></div>
       <div class="tile"><span class="t-icon">🏔️</span><strong>${s.longest}</strong><span>${t('Longest streak')}</span></div>
-      <div class="tile"><span class="t-icon">🃏</span><strong>${fmtNum(u.stats.reviewed)}</strong><span>${t('Total reviews')}</span></div>
+      <div class="tile"><span class="t-icon">🃏</span><strong>${fmtNum(reviews(u))}</strong><span>${t('Total reviews')}</span></div>
       <div class="tile"><span class="t-icon">🎯</span><strong>${acc}%</strong><span>${t('Accuracy')}</span></div>
       <div class="tile"><span class="t-icon">⏳</span><strong>${fmtDuration(u.stats.timeMs, true)}</strong><span>${t('Time studied')}</span></div>
       <div class="tile"><span class="t-icon" lang="ja">字</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><span>${t('Kana mastered')}</span></div>
@@ -1216,7 +1253,7 @@ function studyRhythm(u) {
   const slot = (h) => (h < 5 ? 'Late night 🌙' : h < 12 ? 'Morning 🌅' : h < 17 ? 'Afternoon ☀️' : h < 21 ? 'Evening 🌆' : 'Night 🌃');
   const counts = {}; hours.forEach((h) => { counts[slot(h)] = (counts[slot(h)] || 0) + 1; });
   const fav = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const avgSession = u.stats.sessions ? Math.round(u.stats.reviewed / u.stats.sessions) : 0;
+  const avgSession = u.stats.sessions ? Math.round(reviews(u) / u.stats.sessions) : 0;
   return `<div class="panel">
     <div class="panel-head"><h2>${t('Study rhythm')}</h2></div>
     <div class="rhythm">${byDay.map((n, i) => `<div class="rh-col ${i === top ? 'top' : ''}" data-tip="${plural(n, '{n} review on {day}s', '{n} reviews on {day}s', { day: longNames[i] }).replace('{n}', fmtNum(n))}"><div class="bar-track"><i style="height:${(n / max) * 100}%"></i></div><span>${names[i]}</span></div>`).join('')}</div>

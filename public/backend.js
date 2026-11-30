@@ -2,11 +2,13 @@
 // Both expose the same async API and return users in the same shape:
 // { id, email, username, displayName, bio, avatar, dailyGoal, createdAt, xp, stats, activity, kanaStats, best, history }
 
+import { answerKey, gradeItem, challengePoints } from './items.js';
+
 const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const blankStats = () => ({ reviewed: 0, correct: 0, sessions: 0, cards: 0, words: 0, timeMs: 0, perfect: 0 });
+const blankStats = () => ({ reviewed: 0, correct: 0, selfChecked: 0, sessions: 0, cards: 0, words: 0, timeMs: 0, perfect: 0 });
 function fail(msg) { throw new Error(msg); }
 function validateSignup({ email, password, username }) {
   if (!EMAIL_RE.test(email)) fail('Please enter a valid email address.');
@@ -21,7 +23,7 @@ function friendly(error) {
   if (/rate limit/i.test(m)) return 'Too many attempts. Please wait a minute and try again.';
   if (/check constraint.*daily_goal/i.test(m)) return 'Daily goal must be between 5 and 500.';
   if (/check constraint.*display_name/i.test(m)) return 'Display name must be 1–40 characters.';
-  if (/Invalid progress data/i.test(m)) return 'This session looked unusual, so it was not saved.';
+  if (/Invalid progress data|session expired/i.test(m)) return 'This session looked unusual, so it was not saved.';
   if (/password should be at least|weak password|pwned|leaked/i.test(m)) return 'Please choose a stronger password (at least 8 characters, not a common or leaked one).';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'Could not reach the server. Check your connection.';
   return m;
@@ -109,6 +111,20 @@ async function supabaseBackend(url, key) {
       await this.verifyPassword(current);
       await wrap(sb.auth.updateUser({ password: next }));
     },
+    // Graded play: the server deals, grades and scores. startSession returns null only while the
+    // database hasn't been updated yet (the app then falls back to recordProgress).
+    async startSession(p) {
+      const { data, error } = await sb.rpc('start_session', { p_kind: p.kind, p_mode: p.mode, p_challenge_id: p.challengeId || null, p_label: p.label || '', p_items: p.items });
+      if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) return null;
+      if (error) throw new Error(friendly(error));
+      return data;
+    },
+    answer(sid, index, text, ms) { return wrap(sb.rpc('submit_answer', { p_session: sid, p_index: index, p_answer: text, p_ms: ms })); },
+    async hint(sid) { await wrap(sb.rpc('session_hint', { p_session: sid })); },
+    async finishSession(sid, day) {
+      const r = await wrap(sb.rpc('finish_session', { p_session: sid, p_day: day }));
+      return { user: await me(), xpGain: r.xp_gain, newBest: r.new_best, score: r.score, correct: r.correct, total: r.total, bestCombo: r.best_combo };
+    },
     async recordProgress(p) {
       const r = await wrap(sb.rpc('record_progress', {
         p_day: p.date, p_mode: p.mode, p_label: p.label || '', p_challenge_id: p.challengeId || null,
@@ -134,6 +150,10 @@ function demoBackend() {
   const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hiraku:' + s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const view = (u) => { if (!u) return null; const { pw, ...rest } = u; return structuredClone(rest); };
   const current = (db) => db.users[db.current] || fail('Please log in again.');
+  // Graded sessions, mirroring the server: same answer key, same timing rules, same scoring.
+  const sessions = new Map(); let ANSWERS;
+  const POOLS = { hiragana: ['hw'], katakana: ['kw'], kanji: ['j'], daily: ['hw', 'kw'], sprint: ['hw', 'kw'] };
+  const mine = (sid) => { const s = sessions.get(sid); if (!s || s.user !== current(load()).id) fail('Invalid progress data'); return s; };
 
   return {
     kind: 'demo',
@@ -172,19 +192,57 @@ function demoBackend() {
       if (next.length < 8) fail('New password must be at least 8 characters.');
       await this.verifyPassword(cur); const db = load(); current(db).pw = await hash(next); save(db);
     },
-    async recordProgress(p) {
-      const db = load(); const u = current(db); const s = u.stats;
-      u.activity[p.date] = (u.activity[p.date] || 0) + p.total;
-      s.reviewed += p.total; s.correct += p.correct; s.sessions++; s.timeMs += p.durationMs;
-      if (p.mode === 'flashcards') s.cards += p.total; else s.words += p.total;
-      const perfect = p.total >= 10 && p.correct === p.total; if (perfect) s.perfect++;
-      if (p.mode === 'flashcards') for (const r of p.results || []) { const k = (u.kanaStats[r.k] ||= { s: 0, c: 0 }); k.s++; if (r.ok) k.c++; }
-      const xpGain = p.correct * (p.mode === 'challenge' ? 3 : 1) + (perfect ? 10 : 0); u.xp += xpGain;
+    async startSession({ kind, mode, challengeId, label, items }) {
+      const u = current(load()); ANSWERS ||= answerKey();
+      let pools, max;
+      if (kind === 'cards' && ['type', 'meaning', 'flip'].includes(mode)) { challengeId = null; pools = mode === 'meaning' ? ['j'] : ['k', 'j']; max = 300; }
+      else if (kind === 'challenge' && POOLS[challengeId]) { mode = 'type'; pools = POOLS[challengeId]; max = challengeId === 'sprint' ? 200 : challengeId === 'daily' ? 8 : 10; }
+      else fail('Invalid progress data');
+      if (!items?.length || items.length > max || items.some((id) => !pools.includes(ANSWERS.get(id)?.pool))) fail('Invalid progress data');
+      const sid = crypto.randomUUID();
+      sessions.set(sid, { user: u.id, kind, mode, challengeId, label: String(label || '').replace(/[<>]/g, '').slice(0, 60), items: [...items],
+        startedAt: Date.now(), lastAt: Date.now(), answered: 0, hints: 0, score: 0, combo: 0, bestCombo: 0, results: [], finished: false });
+      return sid;
+    },
+    async answer(sid, index, text, ms) {
+      const s = mine(sid);
+      if (!(index >= 0 && index < s.items.length)) fail('Invalid progress data');
+      if (index < s.answered) return { ...s.results[index], score: s.score, combo: s.combo };
+      if (s.finished || index > s.answered) fail('Invalid progress data');
+      const elapsed = (Date.now() - s.startedAt) / 1000;
+      if (elapsed > 10800) fail('This session expired. Please start a new one.');
+      if (s.challengeId === 'sprint' && elapsed > 65) return { ok: false, pts: 0, score: s.score, combo: s.combo, counted: false };
+      const self = s.mode === 'flip'; const counted = elapsed >= (s.answered + 1) * 0.35;
+      const sent = String(text || '').slice(0, 60);
+      const ok = counted && (self ? sent === 'known' : gradeItem(ANSWERS.get(s.items[index]), s.mode, sent));
+      const pts = ok && s.kind === 'challenge' ? (s.challengeId === 'sprint' ? 1 : challengePoints(Math.max(0, ms || 0) / 1000, s.hints)) : 0;
+      s.combo = ok ? s.combo + 1 : 0; s.bestCombo = Math.max(s.bestCombo, s.combo);
+      s.answered++; s.lastAt = Date.now(); s.hints = 0; s.score += pts;
+      s.results.push({ k: s.items[index], ok, self, pts });
+      return { ok, pts, score: s.score, combo: s.combo, counted };
+    },
+    async hint(sid) { const s = mine(sid); if (!s.finished && s.kind === 'challenge' && s.challengeId !== 'sprint') s.hints = Math.min(s.hints + 1, 10); },
+    async finishSession(sid, day) {
+      const ses = mine(sid); if (ses.finished) fail('Invalid progress data'); ses.finished = true;
+      const total = ses.answered;
+      if (!total) return { user: await this.me(), xpGain: 0, newBest: false, score: 0, correct: 0, total: 0, bestCombo: 0 };
+      const db = load(); const u = current(db); const s = { ...blankStats(), ...u.stats };
+      const allOk = ses.results.filter((r) => r.ok).length;
+      const verified = ses.results.filter((r) => !r.self); const vOk = verified.filter((r) => r.ok).length; const selfN = total - verified.length;
+      const durationMs = Math.min(ses.lastAt - ses.startedAt, 10800000);
+      const mode = ses.kind === 'cards' ? 'flashcards' : 'challenge';
+      u.activity[day] = (u.activity[day] || 0) + total;
+      s.reviewed += verified.length; s.correct += vOk; s.selfChecked += selfN; s.sessions++; s.timeMs += durationMs;
+      if (mode === 'flashcards') s.cards += total; else s.words += total;
+      const perfect = verified.length >= 10 && vOk === verified.length && !selfN; if (perfect) s.perfect++;
+      u.stats = s;
+      if (mode === 'flashcards') for (const r of ses.results) { const k = (u.kanaStats[r.k.slice(r.k.indexOf(':') + 1)] ||= { s: 0, c: 0 }); k.s++; if (r.ok) k.c++; }
+      const xpGain = vOk * (mode === 'challenge' ? 3 : 1) + (perfect ? 10 : 0); u.xp += xpGain;
       let newBest = false;
-      if (p.challengeId && (p.score || 0) > (u.best[p.challengeId] || 0)) { u.best[p.challengeId] = p.score; newBest = true; }
-      u.history.unshift({ at: Date.now(), date: p.date, mode: p.mode, label: p.label, challengeId: p.challengeId || null, total: p.total, correct: p.correct, durationMs: p.durationMs, score: p.score || 0 });
+      if (ses.challengeId && ses.score > (u.best[ses.challengeId] || 0)) { u.best[ses.challengeId] = ses.score; newBest = true; }
+      u.history.unshift({ at: Date.now(), date: day, mode, label: ses.label, challengeId: ses.challengeId, total, correct: allOk, durationMs, score: ses.score });
       u.history = u.history.slice(0, 30); save(db);
-      return { user: view(u), xpGain, newBest };
+      return { user: view(u), xpGain, newBest, score: ses.score, correct: allOk, total, bestCombo: ses.bestCombo };
     },
     async resetProgress(pw) {
       await this.verifyPassword(pw); const db = load(); const u = current(db);

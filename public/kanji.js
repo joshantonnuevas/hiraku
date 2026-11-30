@@ -1,6 +1,7 @@
 // JLPT N5 kanji vocabulary, grouped by topic.
 // Each word: [written form, kana reading(s) separated by '/', English meaning].
-// To add words, append to a category (or add a new category); everything else is derived.
+// To add words, append to a category (or add a new category), then run `npm run items` and run
+// supabase/items.sql in the Supabase SQL Editor so the server knows the new answers.
 import { kanaToRomaji, normalize } from './kana.js';
 
 export const KANJI_CATEGORIES = [
@@ -54,7 +55,7 @@ export function buildKanjiDeck(cats) {
 }
 
 // Meaning answers: accept any listed meaning, ignoring "to", "(my)", articles, case and punctuation.
-const cleanMeaning = (s) => String(s).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z ]/g, ' ')
+export const cleanMeaning = (s) => String(s).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z ]/g, ' ')
   .replace(/\b(to|a|an|the|my)\b/g, ' ').replace(/\s+/g, ' ').trim();
 export function meaningCorrect(input, meaning) {
   const v = cleanMeaning(input);
