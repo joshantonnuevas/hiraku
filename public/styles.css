@@ -723,3 +723,10 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
 .icon-btn { display: inline-grid; place-items: center; padding: 0; line-height: 1; color: var(--ink); }
 .theme-btn { color: var(--ink-2); }
 .icon-btn svg { display: block; }
+
+/* Mastery tabs: keep ひらがな / カタカナ / 漢字 on one line */
+#chartTabs { flex-wrap: nowrap; }
+#chartTabs button { flex: none; white-space: nowrap; padding: .5em .8em; }
+@media (max-width: 400px) { #chartTabs button { padding: .45em .6em; font-size: .85rem; } }
+/* Narrow phones: the two flashcard modes stack so each label stays on one line */
+@media (max-width: 400px) { .seg[data-key=mode] { flex-direction: column; } .seg[data-key=mode] button { white-space: nowrap; } }
