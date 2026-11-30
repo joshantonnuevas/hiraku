@@ -120,15 +120,30 @@ const tipCard = ([title, body], eyebrow = 'Tip') => `<div class="panel tip-card"
 function weekBars(activity, goal) {
   const days = [...Array(7)].map((_, i) => addDays(new Date(), i - 6));
   const counts = days.map((d) => activity[dateKey(d)] || 0);
-  const max = Math.max(goal, ...counts, 1);
+  // Leave headroom above both the goal line and the tallest bar.
+  const max = Math.max(goal * 1.3, Math.max(...counts) * 1.15, 1);
   const total = counts.reduce((a, b) => a + b, 0);
+  const active = counts.filter((n) => n > 0).length;
+  const met = counts.filter((n) => n >= goal).length;
+  const pct = (n) => Math.min(100, (n / max) * 100);
   return `<div class="panel week">
-    <div class="panel-head"><p class="eyebrow">This week</p><span class="muted small">${fmtNum(total)} reviews</span></div>
-    <div class="bars" style="--g:${goal / max}">
-      ${days.map((d, i) => `<div class="bar-col ${i === 6 ? 'today' : ''}" data-tip="${counts[i]} on ${d.toLocaleDateString(undefined, { weekday: 'long' })}">
-        <div class="bar-track"><i style="height:${(counts[i] / max) * 100}%" class="${counts[i] >= goal ? 'met' : ''}"></i></div>
-        <span>${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>`).join('')}
-      <span class="goal-line" data-tip="Daily goal: ${goal}"></span>
+    <div class="panel-head"><p class="eyebrow">This week</p><span class="muted small">${fmtNum(total)} reviews <span class="wk-key"></span> goal ${goal}</span></div>
+    <div class="wk-plot">
+      <div class="wk-area">
+        <div class="wk-goal" style="bottom:${pct(goal)}%"></div>
+        ${days.map((d, i) => {
+          const n = counts[i]; const day = d.toLocaleDateString(undefined, { weekday: 'long' });
+          return `<div class="wk-col ${i === 6 ? 'today' : ''}" data-tip="${i === 6 ? 'Today' : day}: ${n} review${n === 1 ? '' : 's'}">
+            ${n ? `<i class="${n >= goal ? 'met' : ''}" style="height:${pct(n)}%"></i><em style="bottom:${pct(n)}%">${n}</em>` : '<b class="wk-zero"></b>'}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="wk-labels">${days.map((d, i) => `<span class="${i === 6 ? 'today' : ''}">${i === 6 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</span>`).join('')}</div>
+    <div class="wk-facts">
+      <div><strong>${active}/7</strong><span>days practiced</span></div>
+      <div><strong>${met}</strong><span>goal met</span></div>
+      <div><strong>${fmtNum(Math.round(total / 7))}</strong><span>daily average</span></div>
     </div>
   </div>`;
 }
@@ -224,10 +239,51 @@ function topbar(active) {
     <div class="topbar-right">
       ${themeButton()}
       <span class="chip streak-chip ${s.practicedToday ? 'lit' : ''}" data-tip="${s.practicedToday ? 'You practiced today' : 'Practice today to keep your streak'}">🔥 ${s.current}</span>
-      <a href="#/profile" class="avatar-link" aria-label="Your profile">${avatar(me, 'sm')}</a>
+      <div class="user-menu">
+        <button type="button" class="avatar-link" id="userMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu">${avatar(me, 'sm')}</button>
+        <div class="menu" id="userMenu" role="menu" hidden>
+          <div class="menu-head">${avatar(me, 'sm')}<div><strong>${esc(me.displayName)}</strong><span>@${esc(me.username)}${me.email ? ` · ${esc(me.email)}` : ''}</span></div></div>
+          <a role="menuitem" href="#/profile" data-menu-close><span aria-hidden="true">👤</span>View profile</a>
+          <a role="menuitem" href="#/profile" data-menu-settings><span aria-hidden="true">⚙️</span>Settings</a>
+          <a role="menuitem" href="#/home" data-menu-close><span aria-hidden="true">📚</span>Practice</a>
+          <hr>
+          <button type="button" role="menuitem" class="danger-item" data-logout><span aria-hidden="true">↪</span>Log out</button>
+        </div>
+      </div>
     </div>
   </header>`;
 }
+
+function setMenu(open) {
+  const btn = $('#userMenuBtn'), menu = $('#userMenu'); if (!btn || !menu) return;
+  menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+  if (open) { tip.classList.remove('show'); menu.querySelector('[role=menuitem]')?.focus(); }
+}
+async function logout() {
+  await be.signOut().catch(() => {});
+  me = null; toast('Logged out. またね!'); go('#/login');
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#userMenuBtn')) { setMenu($('#userMenu').hidden); return; }
+  if (e.target.closest('[data-logout]')) { setMenu(false); logout(); return; }
+  if (e.target.closest('[data-menu-settings]')) {
+    setMenu(false);
+    const jump = () => $('.settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (location.hash === '#/profile') { e.preventDefault(); jump(); } else setTimeout(jump, 120);
+    return;
+  }
+  if (e.target.closest('[data-menu-close]')) { setMenu(false); return; }
+  if (!e.target.closest('#userMenu')) setMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  const menu = $('#userMenu'); if (!menu || menu.hidden) return;
+  if (e.key === 'Escape') { e.stopPropagation(); setMenu(false); $('#userMenuBtn').focus(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const items = $$('[role=menuitem]', menu); const i = items.indexOf(document.activeElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  }
+}, true);
 
 // ---------------------------------------------------------------- auth
 function renderAuth(mode) {
@@ -798,9 +854,9 @@ function runChallenge(id) {
 }
 
 // ---------------------------------------------------------------- profile
-function heatmap(activity, goal) {
+function heatmap(activity, goal, weeks = 53) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const start = addDays(today, -(52 * 7) - today.getDay());
+  const start = addDays(today, -((weeks - 1) * 7) - today.getDay());
   const lvl = (n) => (!n ? 0 : n < goal / 2 ? 1 : n < goal ? 2 : n < goal * 2 ? 3 : 4);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   let cols = '', labels = '', total = 0, lastMonth = -1;
@@ -809,7 +865,7 @@ function heatmap(activity, goal) {
     const first = addDays(start, w * 7);
     // label a column if the month changes within it (like GitHub)
     const m = addDays(first, 6 - 0).getDate() <= 7 || w === 0 ? addDays(first, 6).getMonth() : -1;
-    labels += `<span>${m !== -1 && m !== lastMonth && w < 52 ? months[m] : ''}</span>`;
+    labels += `<span>${m !== -1 && m !== lastMonth && w < weeks - 1 ? months[m] : ''}</span>`;
     if (m !== -1) lastMonth = m;
     for (let d = 0; d < 7; d++) {
       const day = addDays(first, d);
@@ -824,13 +880,12 @@ function heatmap(activity, goal) {
     <div class="hm-months">${labels}</div>
     <div class="hm-body"><div class="hm-days"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div><div class="hm-grid">${cols}</div></div>
   </div></div>
-  <div class="hm-foot"><span class="muted small">Shades are based on your daily goal of ${goal}.</span><span class="legend">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span></div>` };
+  <div class="hm-foot"><span class="muted small">Shades follow your daily goal of ${goal}.</span><span class="legend">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span></div>` };
 }
 
 function renderProfile() {
   const u = me; const s = streaks(u.activity); const lv = level(u.xp);
   const acc = u.stats.reviewed ? Math.round((u.stats.correct / u.stats.reviewed) * 100) : 0;
-  const hm = heatmap(u.activity, u.dailyGoal);
   const joined = new Date(u.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const unlocked = ACHIEVEMENTS.filter((a) => a.test(u, s));
   const scriptTab = store.get('hiraku-chart', 'hiragana');
@@ -864,11 +919,6 @@ function renderProfile() {
       <div class="tile"><span class="t-icon" lang="ja">字</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><span>kana mastered</span></div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>${fmtNum(hm.total)} reviews in the last year</h2><span class="muted small">${s.activeDays} active day${s.activeDays === 1 ? '' : 's'}</span></div>
-      ${hm.html}
-    </section>
-
     <section class="profile-grid">
       <div class="panel">
         <div class="panel-head"><h2>Kana mastery</h2>
@@ -887,7 +937,7 @@ function renderProfile() {
           <ul class="bests">${Object.entries(CHALLENGES).filter(([id]) => id !== 'daily').map(([id, c]) => `<li><span>${c.name}</span><strong>${u.best[id] ? `${u.best[id]} ${id === 'sprint' ? 'words' : 'pts'}` : '—'}</strong></li>`).join('')}
             <li><span>Daily sets completed</span><strong>${new Set(u.history.filter((h) => h.challengeId === 'daily').map((h) => h.date)).size}${u.history.length >= 30 ? '+' : ''}</strong></li></ul>
         </div>
-        ${scriptProgress(u)}
+        ${streakCard(u)}
       </div>
     </section>
 
@@ -947,6 +997,8 @@ function renderProfile() {
     }).join('')}</div>`).join('');
   };
   drawChart(scriptTab);
+  $('#hmExpand').onclick = () => openYearHeatmap(u);
+  $$('.heatmap-scroll').forEach((sc) => { sc.scrollLeft = sc.scrollWidth; });
   $$('#chartTabs button').forEach((b) => b.onclick = () => {
     store.set('hiraku-chart', b.dataset.v); $$('#chartTabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawChart(b.dataset.v);
   });
@@ -985,7 +1037,7 @@ function renderProfile() {
     btn.disabled = false;
   };
   $$('#themeSeg button').forEach((b) => b.onclick = () => setTheme(b.dataset.v));
-  $('#logout').onclick = async () => { await be.signOut().catch(() => {}); me = null; go('#/login'); };
+  $('#logout').onclick = logout;
   $('#resetBtn').onclick = async () => {
     const pw = await modal({ title: 'Reset all progress?', text: 'Your streak, heatmap, stats and achievements will be cleared. This cannot be undone.', confirm: 'Reset progress', danger: true, password: true });
     if (pw == null) return;
@@ -1000,19 +1052,40 @@ function renderProfile() {
   };
 }
 
-function scriptProgress(u) {
-  const groups = [['Basic', (k) => k.group === 'basic' && !k.yoon], ['Dakuten ゛゜', (k) => k.group !== 'basic' && !k.yoon], ['Combinations', (k) => k.yoon]];
-  const row = (script) => groups.map(([name, f]) => {
-    const list = ALL_HIRAGANA.filter(f).map((k) => (script === 'katakana' ? toKata(k.kana) : k.kana));
-    const m = list.filter((k) => mastery(u.kanaStats[k]) === 'mastered').length;
-    const seen = list.filter((k) => u.kanaStats[k]).length;
-    return `<div class="sp-row"><span>${name}</span><div class="sp-bar" data-tip="${m} mastered · ${seen} seen of ${list.length}"><i class="seen" style="width:${(seen / list.length) * 100}%"></i><i style="width:${(m / list.length) * 100}%"></i></div><b>${m}/${list.length}</b></div>`;
-  }).join('');
-  return `<div class="panel">
-    <div class="panel-head"><h2>Script progress</h2><span class="muted small"><i class="sp-key"></i> mastered <i class="sp-key seen"></i> seen</span></div>
-    <h3 class="sp-title" lang="ja">ひらがな <small>Hiragana</small></h3>${row('hiragana')}
-    <h3 class="sp-title" lang="ja">カタカナ <small>Katakana</small></h3>${row('katakana')}
+const COMPACT_WEEKS = 18;
+function streakCard(u) {
+  const hm = heatmap(u.activity, u.dailyGoal, COMPACT_WEEKS);
+  const since = dateKey(addDays(new Date(), -COMPACT_WEEKS * 7));
+  const recent = Object.entries(u.activity).filter(([k, n]) => k >= since && n > 0).map(([, n]) => n);
+  const f = { active: recent.length, best: recent.length ? Math.max(...recent) : 0, goalDays: recent.filter((n) => n >= u.dailyGoal).length };
+  return `<div class="panel streak-card">
+    <div class="panel-head"><div><h2>Streak calendar</h2><p class="muted small">${fmtNum(hm.total)} reviews in the last 4 months</p></div>
+      <button type="button" class="btn ghost sm" id="hmExpand" aria-haspopup="dialog">⤢ Full year</button></div>
+    ${hm.html}
+    <div class="hm-facts">
+      <div><strong>${f.active}</strong><span>active days</span></div>
+      <div><strong>${fmtNum(f.best)}</strong><span>most in a day</span></div>
+      <div><strong>${f.goalDays}</strong><span>goal days</span></div>
+    </div>
   </div>`;
+}
+function openYearHeatmap(u) {
+  const hm = heatmap(u.activity, u.dailyGoal);
+  const s = streaks(u.activity);
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap';
+  wrap.innerHTML = `<div class="modal hm-modal" role="dialog" aria-modal="true" aria-labelledby="hmTitle">
+    <div class="panel-head"><div><h3 id="hmTitle">${fmtNum(hm.total)} reviews in the last year</h3><p class="muted small">${s.activeDays} active day${s.activeDays === 1 ? '' : 's'} · longest streak ${s.longest} day${s.longest === 1 ? '' : 's'}</p></div>
+      <button type="button" class="icon-btn" data-x aria-label="Close">✕</button></div>
+    ${hm.html}
+  </div>`;
+  document.body.append(wrap);
+  const sc = wrap.querySelector('.heatmap-scroll'); sc.scrollLeft = sc.scrollWidth;
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); $('#hmExpand')?.focus(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-x]')) close(); });
+  wrap.querySelector('[data-x]').focus();
 }
 function studyRhythm(u) {
   const byDay = Array(7).fill(0);
@@ -1020,7 +1093,9 @@ function studyRhythm(u) {
   const total = byDay.reduce((a, b) => a + b, 0);
   const names = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'short' }));
   const longNames = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'long' }));
-  if (!total) return `<div class="panel"><div class="panel-head"><h2>Study rhythm</h2></div><p class="muted">Once you've practiced on a few days, you'll see which days and times you study best.</p></div>`;
+  if (!total) return `<div class="panel"><div class="panel-head"><h2>Study rhythm</h2></div>
+    <div class="rhythm ghost" aria-hidden="true">${[40, 65, 30, 80, 55, 25, 45].map((h, i) => `<div class="rh-col"><div class="bar-track"><i style="height:${h}%"></i></div><span>${names[i]}</span></div>`).join('')}</div>
+    <p class="muted small rhythm-empty">Practice on a few different days and this chart will show your best day, favorite time of day and average session size.</p></div>`;
   const max = Math.max(...byDay); const top = byDay.indexOf(max);
   const hours = u.history.map((h) => new Date(h.at).getHours());
   const slot = (h) => (h < 5 ? 'Late night 🌙' : h < 12 ? 'Morning 🌅' : h < 17 ? 'Afternoon ☀️' : h < 21 ? 'Evening 🌆' : 'Night 🌃');
