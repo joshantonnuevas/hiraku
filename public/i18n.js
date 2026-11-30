@@ -1,0 +1,255 @@
+// English / Japanese UI text. English strings are the keys, so any text without
+// a Japanese entry (including raw server errors) simply falls back to English.
+const KEY = 'hiraku-lang';
+
+function initialLang() {
+  try { const v = localStorage.getItem(KEY); if (v === 'en' || v === 'ja') return v; } catch {}
+  const prefs = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
+  return /^ja\b/i.test(prefs[0] || '') ? 'ja' : 'en';
+}
+
+export let lang = initialLang();
+document.documentElement.lang = lang;
+export const locale = () => (lang === 'ja' ? 'ja-JP' : 'en-US');
+export function setLang(v) {
+  lang = v === 'ja' ? 'ja' : 'en';
+  document.documentElement.lang = lang;
+  try { localStorage.setItem(KEY, lang); } catch {}
+}
+export function t(s, vars) {
+  let out = (lang === 'ja' && JA[s]) || s;
+  if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return out;
+}
+
+const JA = {
+  // ---- general
+  'Confirm': '確認', 'Cancel': 'キャンセル', 'Password': 'パスワード', 'Close': '閉じる',
+  'Switch to light mode': 'ライトモードに切り替え', 'Switch to dark mode': 'ダークモードに切り替え',
+  'Light mode': 'ライトモード', 'Dark mode': 'ダークモード',
+  'Language': '言語', 'Switch to English': '英語に切り替え', 'Switch to Japanese': '日本語に切り替え',
+  'just now': 'たった今', '{n} min ago': '{n}分前', '{n} h ago': '{n}時間前', 'yesterday': '昨日', '{n} days ago': '{n}日前',
+  '{s}s': '{s}秒', '{m}m {s}s': '{m}分{s}秒', '{h}h {m}m': '{h}時間{m}分', '{m}m': '{m}分', '<1s': '1秒未満',
+  'Tip': 'ヒント',
+
+  // ---- tips
+  'シ or ツ?': 'シとツの見分け方',
+  'Look at the long stroke. In シ (shi) it sweeps up from the bottom left. In ツ (tsu) it falls down from the top. ン (n) and ソ (so) follow the same rule.':
+    '長い画に注目。シ (shi) は左下から上へはらい、ツ (tsu) は上から下へおります。ン (n) とソ (so) も同じルールです。',
+  'Dakuten adds a voice': '濁点で音がにごる',
+  'The two little marks ゛ turn k into g, s into z, t into d and h into b: か→が, さ→ざ, た→だ, は→ば.':
+    '小さな二つの点「゛」をつけると、k→g、s→z、t→d、h→b に変わります。か→が、さ→ざ、た→だ、は→ば。',
+  'Handakuten is only for h': '半濁点はは行だけ',
+  'The small circle ゜ only goes on the h-row and turns it into p: は→ぱ, ひ→ぴ, ふ→ぷ.':
+    '小さな丸「゜」がつくのはは行だけで、p の音になります。は→ぱ、ひ→ぴ、ふ→ぷ。',
+  'Small っ means double': '小さい「っ」は促音',
+  'A small っ or ッ is a tiny pause that doubles the next consonant: きって is kitte, ロボット is robotto.':
+    '小さい「っ」「ッ」は一拍のつまる音で、次の子音を重ねて書きます。きって は kitte、ロボット は robotto。',
+  'Stretch with ー': '「ー」でのばす',
+  'Katakana uses a long dash ー to hold a vowel: コーヒー is koohii (coffee), ケーキ is keeki (cake).':
+    'カタカナでは長音符「ー」で母音をのばします。コーヒー は koohii、ケーキ は keeki。',
+  'Why two scripts?': 'なぜ文字が二種類?',
+  'Hiragana writes native words and grammar endings. Katakana writes loanwords, foreign names and sound effects.':
+    'ひらがなは和語や送りがなに、カタカナは外来語・外国の名前・擬音語に使います。',
+  'ぬ or め?': 'ぬとめの見分け方',
+  'They look alike, but ぬ (nu) ends with a little loop and め (me) does not.':
+    '形は似ていますが、ぬ (nu) は最後に小さな輪があり、め (me) にはありません。',
+  'わ, れ and ね': 'わ・れ・ね',
+  'All three share the same left stroke. わ (wa) ends in a curve, れ (re) kicks outward and ね (ne) finishes with a loop.':
+    '三つとも左側は同じ形。わ (wa) は丸くカーブ、れ (re) は外にはね、ね (ne) は輪で終わります。',
+  'る or ろ?': 'るとろの見分け方',
+  'る (ru) has a loop at the bottom. ろ (ro) stays open.': 'る (ru) は下に輪があり、ろ (ro) は開いたままです。',
+  'き or さ?': 'きとさの見分け方',
+  'き (ki) has two horizontal strokes, さ (sa) has only one.': 'き (ki) は横画が二本、さ (sa) は一本です。',
+  'Small ゃ ゅ ょ': '小さい「ゃゅょ」',
+  'A small ゃ, ゅ or ょ blends with the kana before it into one sound: き + ゃ = きゃ (kya), not ki-ya.':
+    '小さい「ゃ・ゅ・ょ」は前の文字とくっついて一つの音になります。き + ゃ = きゃ (kya)。ki-ya ではありません。',
+  'は is sometimes "wa"': '「は」を wa と読むとき',
+  'When は is the topic particle, as in わたしは, it is read "wa". Inside normal words it stays "ha".':
+    '「わたしは」のように助詞として使うときは wa と読みます。ふつうの単語の中では ha のままです。',
+  'を is a particle': '「を」は助詞',
+  'を almost only appears as the object particle and is usually pronounced simply "o".':
+    '「を」はほぼ目的語を表す助詞としてだけ使われ、ふつうは「o」と発音します。',
+  'Little and often': '少しずつ、毎日',
+  'Ten minutes every day beats an hour once a week. That is exactly what your streak is tracking.':
+    '週に一回一時間より、毎日十分のほうが効果的。連続記録はまさにそれを記録しています。',
+  'Say it out loud': '声に出して読もう',
+  'Reading each card aloud adds sound memory to visual memory, so the kana sticks faster.':
+    'カードを声に出して読むと、目の記憶に音の記憶が加わって早く覚えられます。',
+  'Same sounds, two shapes': '同じ音、二つの形',
+  'Every hiragana has a katakana twin with the same sound. Learning them in pairs (か/カ, き/キ) halves the work.':
+    'ひらがなにはそれぞれ同じ音のカタカナがあります。か/カ、き/キ のようにペアで覚えれば半分の手間です。',
+
+  // ---- week chart
+  'This week': '今週', '{n} reviews': '{n}回', '{n} review': '{n}回', 'goal {n}': '目標 {n}', 'Today': '今日',
+  '{day}: {n} reviews': '{day}: {n}回', '{day}: {n} review': '{day}: {n}回',
+  'days practiced': '練習した日', 'goal met': '目標達成', 'daily average': '1日平均',
+
+  // ---- levels
+  'Beginner 初心者': '初心者', 'Learner 学習者': '学習者', 'Reader 読者': '読者', 'Scholar 学者': '学者', 'Master 達人': '達人', 'Sensei 先生': '先生',
+
+  // ---- achievements
+  'First Steps': 'はじめの一歩', 'Finish your first session': '初めてのセッションを終える',
+  'Century': '百回達成', 'Review 100 cards or words': 'カードか単語を100回復習する',
+  'Thousand Cranes': '千羽鶴', 'Review 1,000 cards or words': 'カードか単語を1,000回復習する',
+  'Kindling': '火種', 'Reach a 3-day streak': '3日連続で練習する',
+  'Full Week': '一週間', 'Reach a 7-day streak': '7日連続で練習する',
+  'Moon Cycle': 'ひと月', 'Reach a 30-day streak': '30日連続で練習する',
+  'Flawless': '完璧', 'Score 100% in a session of 10+': '10問以上のセッションで全問正解',
+  'Hiragana Hero': 'ひらがな名人', 'Master all 46 basic hiragana': '基本のひらがな46字をすべてマスター',
+  'Katakana Knight': 'カタカナ名人', 'Master all 46 basic katakana': '基本のカタカナ46字をすべてマスター',
+  'Lightning Reader': '速読王', 'Read 15 words in Time Attack': 'タイムアタックで15語読む',
+  'Wordsmith': '言葉の達人', 'Answer 100 challenge words': 'チャレンジで100語に答える',
+  'Night Owl': '夜ふかし', 'Study after 11 PM': '夜11時以降に勉強する',
+
+  // ---- top bar + menu
+  'Demo mode · progress is saved in this browser only': 'デモモード・進捗はこのブラウザにのみ保存されます',
+  'Learn': '学ぶ', 'Profile': 'プロフィール',
+  'You practiced today': '今日は練習済みです', 'Practice today to keep your streak': '今日練習して連続記録を続けよう',
+  'Account menu': 'アカウントメニュー', 'View profile': 'プロフィールを見る', 'Settings': '設定', 'Practice': '練習する', 'Log out': 'ログアウト',
+  'Logged out. またね!': 'ログアウトしました。またね!',
+
+  // ---- auth
+  'ひらく — to open': 'ひらく — 扉をひらく',
+  'Open the door to Japanese. Learn all 92 basic kana, their dakuten and handakuten forms, and read your first real words.':
+    '日本語への扉をひらこう。基本のかな92字と濁音・半濁音を覚えて、本物の単語を読んでみましょう。',
+  'Log in': 'ログイン', 'Create account': '新規登録',
+  'おかえり! Welcome back': 'おかえりなさい!', 'はじめまして! Nice to meet you': 'はじめまして!',
+  'Log in to continue your streak.': 'ログインして連続記録を続けましょう。',
+  'Create a free account to track your progress.': '無料アカウントを作って進捗を記録しましょう。',
+  'Email': 'メールアドレス', 'Username': 'ユーザー名', 'Display name': '表示名', '(optional)': '(任意)',
+  'Your password': 'パスワード', 'At least 6 characters': '6文字以上', 'Show password': 'パスワードを表示', 'Confirm password': 'パスワード(確認)',
+  'Demo mode: accounts are saved in this browser only. Add your Supabase keys to go live.':
+    'デモモード: アカウントはこのブラウザにのみ保存されます。公開するには Supabase のキーを設定してください。',
+  'Start learning': '学習をはじめる',
+  'New here?': 'はじめての方は', 'Create an account': 'アカウントを作成',
+  'Already have an account?': 'アカウントをお持ちの方は',
+  'Passwords do not match.': 'パスワードが一致しません。',
+  'ようこそ, {name}! Your journey starts now.': 'ようこそ、{name}さん!さあ、はじめましょう。',
+  '📬 Check your email': '📬 メールを確認してください',
+  'We sent a confirmation link to {email}. Click it, then come back and log in.': '{email} に確認用リンクを送りました。リンクを開いてから、ここでログインしてください。',
+  'Go to log in': 'ログイン画面へ',
+
+  // ---- home
+  'Good morning': 'おはようございます', 'Good afternoon': 'こんにちは', 'Good evening': 'こんばんは',
+  '{greet}, {name}': '{greet}、{name}さん',
+  'Hiragana Words': 'ひらがなの単語', 'Read 10 everyday words written in hiragana.': 'ひらがなで書かれた身近な単語を10個読もう。',
+  'Katakana Words': 'カタカナの単語', 'Decode 10 loanwords like コーヒー and テレビ.': 'コーヒーやテレビのような外来語を10個読もう。',
+  'Time Attack': 'タイムアタック', 'How many words can you read in 60 seconds?': '60秒で何語読めるかな?',
+  'Daily Set': '今日のセット', 'Eight hand-picked words, new every day.': '毎日かわる厳選8語。',
+  'Pick a script below and flip your first flashcards. Every card counts toward your streak.':
+    '下で文字を選んで、最初のフラッシュカードをめくってみましょう。1枚ごとに連続記録にカウントされます。',
+  'Daily goal reached. すごい! Anything more today is a bonus.': '今日の目標を達成!すごい!ここからはボーナスです。',
+  'Your {n}-day streak is waiting. A few cards today keeps it alive.': '{n}日連続の記録が待っています。今日も少し練習して記録をつなげましょう。',
+  '{n} more reviews to hit today\'s goal.': '今日の目標まであと{n}回。',
+  '{n} more review to hit today\'s goal.': '今日の目標まであと{n}回。',
+  'Tip of the day': '今日のヒント',
+  '{n} of {goal} reviews today': '今日は{goal}回中{n}回',
+  '/ {n} today': '/ 今日 {n}', 'day streak': '日連続', 'Lv': 'Lv',
+  'Flashcards': 'フラッシュカード', 'Characters': '文字', 'Hiragana': 'ひらがな', 'Katakana': 'カタカナ', 'Both': '両方',
+  'Include': '追加する', 'Dakuten': '濁音', 'Handakuten': '半濁音', 'Combinations': '拗音',
+  'Timer per card': '1枚ごとのタイマー', 'Off': 'なし', 'Cards': '枚数', 'All': '全部',
+  'Answer style': '答え方', '⌨️ Type the romaji': '⌨️ ローマ字', '🃏 Flip & self-check': '🃏 自己採点',
+  'Start flashcards →': 'フラッシュカードをはじめる →',
+  'Word of the day': '今日の単語', 'Reveal reading': '読みを見る',
+  'Trouble spots': '苦手な文字', '{n}% correct': '正答率 {n}%', 'Drill these {n}': 'この{n}字を練習',
+  'Kana you keep missing will show up here so you can drill them. Nothing yet — nice!':
+    'よく間違える文字がここに表示され、集中して練習できます。今のところなし。いい調子!',
+  'Reading challenges': '読みチャレンジ', 'Read the word, type it in romaji.': '単語を読んで、ローマ字で入力しよう。',
+  '✓ Done today': '✓ 今日はクリア', 'New': 'NEW', 'Best {n} words': 'ベスト {n}語', 'Best {n} pts': 'ベスト {n}点', 'Play →': 'プレイ →',
+  '{n} characters in deck': 'デッキの文字数 {n}', 'Trouble spots drill': '苦手な文字の特訓',
+  'Hiragana + Katakana': 'ひらがな + カタカナ', 'dakuten': '濁音', 'handakuten': '半濁音', 'combos': '拗音', ', ': '、',
+
+  // ---- sessions
+  'Session stats': 'セッションの記録', 'Live stats': 'リアルタイム記録', 'correct': '正解', 'missed': 'ミス', 'accuracy': '正答率', 'elapsed': '経過時間',
+  'Quit session': 'セッションをやめる', 'Quit (Esc)': 'やめる (Esc)', 'Recent answers': '最近の回答',
+  'Your answers will appear here as you go.': '答えるとここに表示されます。',
+  'Quit this session?': 'このセッションをやめますか?', 'Your answers so far will still be saved to your progress.': 'ここまでの回答は進捗に保存されます。',
+  'Quit and save': 'やめて保存',
+  'Level up! You reached level {n} 🎉': 'レベルアップ!レベル{n}になりました 🎉',
+  'Could not save progress: {msg}': '進捗を保存できませんでした: {msg}',
+  'Perfect!': 'パーフェクト!', 'Excellent!': 'すばらしい!', 'Nice work!': 'よくできました!', 'Keep going!': 'その調子!', "It's okay, practice makes perfect": '大丈夫、練習あるのみ!',
+  '{verdict} {title} complete.': '「{title}」完了!',
+  '🏆 New personal best!': '🏆 自己ベスト更新!', 'time': '時間', 'XP earned': '獲得XP',
+  'Words you read': '読んだ単語', 'Review these': '復習しよう', "You didn't miss a single one. 🎯": '全問正解です。🎯', 'Done': '完了',
+  'Tap or press Space to flip': 'タップかスペースキーでめくる', 'type romaji…': 'ローマ字を入力…', 'Your answer in romaji': 'ローマ字での答え',
+  'Check': '答え合わせ', "I don't know": 'わからない', '✗ Missed': '✗ ミス', '✓ Got it': '✓ 正解', 'Flip card': 'めくる',
+  "⏱ time's up": '⏱ 時間切れ', '{n} in a row 🔥': '{n}連続 🔥', 'Correct!': '正解!', 'You typed “{v}”': '入力: 「{v}」', 'Not quite': '惜しい',
+  'Press Enter to continue': 'Enter キーで次へ', 'press Enter': 'Enter で次へ', 'Saving…': '保存中…',
+  'Practice {n} missed': 'ミスした{n}枚を練習', 'Missed cards': 'ミスしたカード', 'New round': 'もう一度', 'Home': 'ホーム',
+  'best combo': '最大連続正解', 'per card': '1枚あたり',
+  '{n} read': '{n}語', 'Score': 'スコア', 'type the romaji…': 'ローマ字を入力…', 'Skip →': 'スキップ →', '💡 Hint (−3)': '💡 ヒント (−3)', 'Give up': 'ギブアップ',
+  '+{n} pts': '+{n}点', 'You typed “{v}” · Press Enter': '入力: 「{v}」・Enter で次へ',
+  'Play again': 'もう一度プレイ', 'words read': '読んだ語数', 'points': '点数', 'personal best': '自己ベスト',
+
+  // ---- heatmap
+  'No practice on {date}': '{date}: 練習なし', '{n} reviews on {date}': '{date}: {n}回', '{n} review on {date}': '{date}: {n}回',
+  'Mon': '月', 'Wed': '水', 'Fri': '金', 'Less': '少', 'More': '多',
+  'Shades follow your daily goal of {n}.': '色の濃さは1日の目標({n}回)が基準です。',
+
+  // ---- profile
+  'Change photo': '写真を変更', '@{user} · Learning since {date}': '@{user}・{date}から学習中',
+  'No bio yet. Add one in settings below.': '自己紹介はまだありません。下の設定から追加できます。',
+  '{a} / {b} XP to level {n}': 'レベル{n}まで {a} / {b} XP',
+  'current streak': '現在の連続記録', 'longest streak': '最長連続記録', 'total reviews': '合計復習回数', 'time studied': '学習時間', 'kana mastered': 'マスターした文字',
+  'Kana mastery': '文字の習得状況', 'Not seen': '未学習', 'Learning': '学習中', 'Familiar': 'なじみあり', 'Mastered': 'マスター',
+  'Dakuten · Handakuten': '濁音・半濁音', '{c}/{s} correct': '{s}回中{c}回正解', 'not seen yet': 'まだ出題なし',
+  'Achievements': '実績', 'Personal bests': '自己ベスト', '{n} words': '{n}語', '{n} pts': '{n}点', 'Daily sets completed': 'クリアした今日のセット',
+  'Recent sessions': '最近のセッション', 'Challenge': 'チャレンジ', 'No sessions yet.': 'まだセッションがありません。', 'Start your first one →': '最初のセッションをはじめる →',
+  'Streak calendar': '連続記録カレンダー', '{n} reviews in the last 4 months': '過去4か月で{n}回', '⤢ Full year': '⤢ 1年分を表示',
+  'active days': '練習した日数', 'most in a day': '1日の最多', 'goal days': '目標達成日',
+  '{n} reviews in the last year': '過去1年で{n}回',
+  '{n} active days · longest streak {m} days': '練習した日数 {n}日・最長連続 {m}日',
+  '{n} active day · longest streak {m} days': '練習した日数 {n}日・最長連続 {m}日',
+  '{n} active days · longest streak {m} day': '練習した日数 {n}日・最長連続 {m}日',
+  '{n} active day · longest streak {m} day': '練習した日数 {n}日・最長連続 {m}日',
+  'Study rhythm': '学習のリズム',
+  'Practice on a few different days and this chart will show your best day, favorite time of day and average session size.':
+    '何日か練習すると、よく練習する曜日・時間帯や1回あたりの平均がここに表示されます。',
+  'Late night 🌙': '深夜 🌙', 'Morning 🌅': '朝 🌅', 'Afternoon ☀️': '昼 ☀️', 'Evening 🌆': '夕方 🌆', 'Night 🌃': '夜 🌃',
+  '{n} reviews on {day}s': '{day}: 合計{n}回', '{n} review on {day}s': '{day}: 合計{n}回',
+  'Best day': 'よく練習する曜日', 'Favorite time': 'よく練習する時間帯', 'Avg. per session': '1回あたりの平均',
+
+  // ---- settings
+  '👤 Profile': '👤 プロフィール', '🔑 Password': '🔑 パスワード', '🎨 Appearance': '🎨 表示と言語', '🚪 Account': '🚪 アカウント',
+  'Bio': '自己紹介', 'Why are you learning Japanese?': '日本語を学んでいる理由は?', 'Daily goal': '1日の目標', '(reviews per day)': '(1日の復習回数)',
+  'Upload photo': '写真をアップロード', 'Remove photo': '写真を削除', 'Save profile': 'プロフィールを保存',
+  'Current password': '現在のパスワード', 'New password': '新しいパスワード', 'Confirm new password': '新しいパスワード(確認)', 'Change password': 'パスワードを変更',
+  'Theme': 'テーマ',
+  "System follows your device's setting. You can also switch any time with the sun/moon button at the top of every page.":
+    '「システム」は端末の設定に合わせます。各ページ上部の太陽/月ボタンでもいつでも切り替えられます。',
+  '🖥 System': '🖥 システム', '☀️ Light': '☀️ ライト', '🌙 Dark': '🌙 ダーク',
+  'Choose the language for menus, buttons and messages. The language button at the top of every page does the same.':
+    'メニューやボタン、メッセージの言語を選べます。各ページ上部の言語ボタンでも切り替えられます。',
+  'Reset progress': '進捗をリセット', 'Clears your streak, stats and history. Your account stays.': '連続記録・統計・履歴を消去します。アカウントは残ります。', 'Reset': 'リセット',
+  'Delete account': 'アカウントを削除', 'Permanently removes your account and all data.': 'アカウントとすべてのデータを完全に削除します。', 'Delete': '削除',
+  'Photo updated': '写真を更新しました', 'Could not read that image.': 'この画像を読み込めませんでした。', 'Photo removed': '写真を削除しました',
+  'That image is too large (max 15 MB).': '画像が大きすぎます(最大15MB)。',
+  'Profile saved': 'プロフィールを保存しました',
+  'New password must be at least 6 characters.': '新しいパスワードは6文字以上にしてください。', 'New passwords do not match.': '新しいパスワードが一致しません。',
+  'Password changed': 'パスワードを変更しました',
+  'Reset all progress?': 'すべての進捗をリセットしますか?',
+  'Your streak, heatmap, stats and achievements will be cleared. This cannot be undone.': '連続記録・カレンダー・統計・実績が消去されます。元に戻すことはできません。',
+  'Progress reset. A fresh start!': '進捗をリセットしました。新しいスタート!',
+  'Delete your account?': 'アカウントを削除しますか?',
+  'This permanently deletes your account and all progress. This cannot be undone.': 'アカウントとすべての進捗が完全に削除されます。元に戻すことはできません。',
+  'Delete forever': '完全に削除', 'Account deleted. さようなら!': 'アカウントを削除しました。さようなら!',
+
+  // ---- server / validation errors (backend.js)
+  'Please enter a valid email address.': '正しいメールアドレスを入力してください。',
+  'Username must be 3–20 letters, numbers or underscores.': 'ユーザー名は英数字とアンダースコアで3〜20文字にしてください。',
+  'Password must be at least 6 characters.': 'パスワードは6文字以上にしてください。',
+  'Wrong email or password.': 'メールアドレスまたはパスワードが違います。',
+  'Please confirm your email first. Check your inbox for the link.': '先にメールアドレスを確認してください。受信トレイのリンクを開いてください。',
+  'An account with that email already exists.': 'このメールアドレスのアカウントはすでに存在します。',
+  'Too many attempts. Please wait a minute and try again.': '試行回数が多すぎます。1分ほど待ってからもう一度お試しください。',
+  'Daily goal must be between 5 and 500.': '1日の目標は5〜500の間にしてください。',
+  'Display name must be 1–40 characters.': '表示名は1〜40文字にしてください。',
+  'Could not reach the server. Check your connection.': 'サーバーに接続できません。通信環境を確認してください。',
+  'Please log in again.': 'もう一度ログインしてください。',
+  'That username is already taken.': 'このユーザー名はすでに使われています。',
+  'Your profile could not be loaded.': 'プロフィールを読み込めませんでした。',
+  'Display name cannot be empty.': '表示名を入力してください。',
+  'That password is incorrect.': 'パスワードが正しくありません。',
+  'Your browser blocked local storage, so demo mode cannot save.': 'ブラウザがローカルストレージをブロックしているため、デモモードで保存できません。',
+};
