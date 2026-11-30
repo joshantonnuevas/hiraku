@@ -24,9 +24,9 @@ function fmtDuration(ms, noSeconds = false) {
 }
 function timeAgo(at) {
   const s = (Date.now() - at) / 1000;
-  if (s < 60) return t('just now'); if (s < 3600) return t('{n} min ago', { n: Math.floor(s / 60) });
+  if (s < 60) return t('Just now'); if (s < 3600) return t('{n} min ago', { n: Math.floor(s / 60) });
   if (s < 86400) return t('{n} h ago', { n: Math.floor(s / 3600) }); const d = Math.floor(s / 86400);
-  return d === 1 ? t('yesterday') : t('{n} days ago', { n: d });
+  return d === 1 ? t('Yesterday') : t('{n} days ago', { n: d });
 }
 const fmtNum = (n) => Number(n || 0).toLocaleString(locale());
 const plural = (n, one, many, vars = {}) => t(n === 1 ? one : many, { n, ...vars });
@@ -46,7 +46,7 @@ function modal({ title, text, confirm = t('Confirm'), danger = false, password =
     wrap.className = 'modal-wrap';
     wrap.innerHTML = `<form class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
       <h3 id="mt">${esc(title)}</h3><p>${esc(text)}</p>
-      ${password ? `<label class="field"><span>${t('Password')}</span><input type="password" name="pw" required autocomplete="current-password"></label>` : ''}
+      ${password ? `<label class="field"><span>${t('Password')}</span><input type="password" name="pw" required autocomplete="current-password" placeholder="${t('Enter your password')}"></label>` : ''}
       <div class="modal-actions"><button type="button" class="btn ghost" data-x>${t('Cancel')}</button><button class="btn ${danger ? 'danger' : 'primary'}">${esc(confirm)}</button></div>
     </form>`;
     document.body.append(wrap);
@@ -166,9 +166,9 @@ function weekBars(activity, goal) {
     </div>
     <div class="wk-labels">${days.map((d, i) => `<span class="${i === 6 ? 'today' : ''}">${i === 6 ? t('Today') : d.toLocaleDateString(locale(), { weekday: 'short' })}</span>`).join('')}</div>
     <div class="wk-facts">
-      <div><strong>${active}/7</strong><span>${t('days practiced')}</span></div>
-      <div><strong>${met}</strong><span>${t('goal met')}</span></div>
-      <div><strong>${fmtNum(Math.round(total / 7))}</strong><span>${t('daily average')}</span></div>
+      <div><strong>${active}/7</strong><span>${t('Days practiced')}</span></div>
+      <div><strong>${met}</strong><span>${t('Goal met')}</span></div>
+      <div><strong>${fmtNum(Math.round(total / 7))}</strong><span>${t('Daily average')}</span></div>
     </div>
   </div>`;
 }
@@ -335,15 +335,15 @@ function renderAuth(mode) {
         </div>
         <h1>${t(login ? 'おかえり! Welcome back' : 'はじめまして! Nice to meet you')}</h1>
         <p class="muted">${t(login ? 'Log in to continue your streak.' : 'Create a free account to track your progress.')}</p>
-        <label class="field"><span>${t('Email')}</span><input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label class="field"><span>${t('Email')}</span><input name="email" type="email" autocomplete="email" required placeholder="${t('Enter your email')}"></label>
         ${login ? '' : `<div class="field-row">
-          <label class="field"><span>${t('Username')}</span><input name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="sakura_fan"></label>
-          <label class="field"><span>${t('Display name')} <em>${t('(optional)')}</em></span><input name="displayName" maxlength="40" placeholder="Sakura"></label>
+          <label class="field"><span>${t('Username')}</span><input name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="${t('Enter a username')}"></label>
+          <label class="field"><span>${t('Display name')} <em>${t('(optional)')}</em></span><input name="displayName" maxlength="40" placeholder="${t('Enter your name')}"></label>
         </div>`}
         <label class="field"><span>${t('Password')}</span>
-          <div class="pw"><input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" required minlength="6" placeholder="${t(login ? 'Your password' : 'At least 6 characters')}"><button type="button" class="pw-toggle" aria-label="${t('Show password')}">👁</button></div>
+          <div class="pw"><input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" required minlength="6" placeholder="${t(login ? 'Enter your password' : 'Create a password (6+ characters)')}"><button type="button" class="pw-toggle" aria-label="${t('Show password')}">👁</button></div>
         </label>
-        ${login ? '' : `<label class="field"><span>${t('Confirm password')}</span><input name="confirm" type="password" autocomplete="new-password" required></label>`}
+        ${login ? '' : `<label class="field"><span>${t('Confirm password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your password')}"></label>`}
         <p class="form-error" id="authError" role="alert"></p>
         ${be.kind === 'demo' ? `<p class="demo-note">${t('Demo mode: accounts are saved in this browser only. Add your Supabase keys to go live.')}</p>` : ''}
         <button class="btn primary block lg">${t(login ? 'Log in' : 'Start learning')}</button>
@@ -428,7 +428,7 @@ function renderHome() {
           <div><strong>${todayCount}</strong><span>${t('/ {n} today', { n: me.dailyGoal })}</span></div>
         </div>
         <div class="mini-stats">
-          <div><span class="big">🔥 ${s.current}</span><span>${t('day streak')}</span></div>
+          <div><span class="big">🔥 ${s.current}</span><span>${t('Day streak')}</span></div>
           <div><span class="big">Lv ${lv.n}</span><span>${levelTitle(lv.n)}</span><div class="bar"><i style="width:${(lv.into / lv.need) * 100}%"></i></div></div>
         </div>
       </div>
@@ -525,7 +525,7 @@ function renderHome() {
 function newDeckSession() {
   const deck = buildDeck(config);
   const names = { hiragana: t('Hiragana'), katakana: t('Katakana'), both: t('Hiragana + Katakana') };
-  const extras = [config.dakuten && 'dakuten', config.handakuten && 'handakuten', config.yoon && 'combos'].filter(Boolean).map((x) => t(x));
+  const extras = [config.dakuten && 'Dakuten', config.handakuten && 'Handakuten', config.yoon && 'Combinations'].filter(Boolean).map((x) => t(x));
   return { type: 'cards', cards: shuffle(deck).slice(0, config.count), timer: config.timer, mode: config.mode, label: names[config.script] + (extras.length ? ` + ${extras.join(t(', '))}` : '') };
 }
 
@@ -536,10 +536,10 @@ function sessionShell({ label, counter }) {
     <div class="panel live">
       <p class="eyebrow">${t('Live stats')}</p>
       <div class="live-grid">
-        <div><strong id="lvOk">0</strong><span>${t('correct')}</span></div>
-        <div><strong id="lvNo">0</strong><span>${t('missed')}</span></div>
-        <div><strong id="lvAcc">–</strong><span>${t('accuracy')}</span></div>
-        <div><strong id="lvTime">0:00</strong><span>${t('elapsed')}</span></div>
+        <div><strong id="lvOk">0</strong><span>${t('Correct')}</span></div>
+        <div><strong id="lvNo">0</strong><span>${t('Missed')}</span></div>
+        <div><strong id="lvAcc">–</strong><span>${t('Accuracy')}</span></div>
+        <div><strong id="lvTime">0:00</strong><span>${t('Elapsed')}</span></div>
       </div>
     </div>
     ${tipCard(TIPS[Math.floor(Math.random() * TIPS.length)])}
@@ -630,7 +630,7 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, ac
     ${newBest ? `<p class="badge best">${t('🏆 New personal best!')}</p>` : ''}
     <div class="sum-stats">
       ${extraStats.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('')}
-      <div><strong>${fmtDuration(durationMs)}</strong><span>${t('time')}</span></div>
+      <div><strong>${fmtDuration(durationMs)}</strong><span>${t('Time')}</span></div>
       <div><strong>+${xpGain || 0}</strong><span>${t('XP earned')}</span></div>
     </div>
     ${wordMode ? `<div class="vocab"><h3>${t('Words you read')}</h3><ul>${results.map((r) => `<li class="${r.ok ? 'ok' : 'no'}"><span lang="ja">${r.k}</span><span>${r.romaji}</span><span class="muted">${r.emoji || ''} ${esc(r.meaning)}</span></li>`).join('')}</ul></div>`
@@ -665,7 +665,7 @@ function runFlashcards(sess) {
     <div class="timer" id="timer" hidden><i></i></div>
     <div class="answer-area" id="answerArea">
       ${mode === 'type'
-        ? `<form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('type romaji…')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji')}"><button class="btn primary">${t('Check')}</button></form>
+        ? `<form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('Type the romaji')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji')}"><button class="btn primary">${t('Check')}</button></form>
            <div class="row-actions"><button class="link-btn" id="idk">${t("I don't know")}</button><span class="muted small" id="hint"></span></div>`
         : `<div class="grade" id="grade" hidden><button class="btn bad" id="miss">${t('✗ Missed')} <kbd>1</kbd></button><button class="btn good" id="got">${t('✓ Got it')} <kbd>2</kbd></button></div>
            <button class="btn primary" id="flipBtn">${t('Flip card')} <kbd>Space</kbd></button>`}
@@ -705,7 +705,7 @@ function runFlashcards(sess) {
     $('#given').textContent = ok ? t('Correct!') : given ? t('You typed “{v}”', { v: given }) : t('Not quite');
     if (mode === 'type') $('#ans').disabled = !ok;
     if (ok) autoNext = setTimeout(next, 650);
-    else { $('#hint').textContent = t('Press Enter to continue'); const a = $('#ans'); a.disabled = false; a.value = ''; a.placeholder = t('press Enter'); a.focus(); }
+    else { $('#hint').textContent = t('Press Enter to continue'); const a = $('#ans'); a.disabled = false; a.value = ''; a.placeholder = t('Press Enter to continue'); a.focus(); }
   }
   function grade(ok, given) {
     if (waiting) return; waiting = true; stopTimer();
@@ -715,7 +715,7 @@ function runFlashcards(sess) {
   }
   function next() {
     clearTimeout(autoNext); i++;
-    if (mode === 'type') $('#ans').placeholder = t('type romaji…');
+    if (mode === 'type') $('#ans').placeholder = t('Type the romaji');
     if (i >= cards.length) return finish(); show();
   }
   async function finish(early) {
@@ -732,7 +732,7 @@ function runFlashcards(sess) {
     actions.push({ label: t('New round'), run: () => { pending = newDeckSession(); go('#/flashcards'); } });
     actions.push({ label: t('Home'), run: () => go('#/home') });
     renderSummary({ title: label, results, durationMs, xpGain: r.xpGain, actions,
-      extraStats: [[bestCombo, t('best combo')], [esc(fmtDuration(durationMs / results.length)), t('per card')]] });
+      extraStats: [[bestCombo, t('Best combo')], [esc(fmtDuration(durationMs / results.length)), t('Per card')]] });
   }
   function onKey(e) {
     if (document.querySelector('.modal-wrap')) return;
@@ -787,7 +787,7 @@ function runChallenge(id) {
       <div class="meaning" id="meaning"></div>
     </div>
     <div class="timer" id="timer" hidden><i></i></div>
-    <form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('type the romaji…')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji')}"><button class="btn primary">${t('Check')}</button></form>
+    <form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('Type the romaji')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji')}"><button class="btn primary">${t('Check')}</button></form>
     <div class="row-actions">${sprint ? `<button class="link-btn" id="skip">${t('Skip →')}</button>` : `<button class="link-btn" id="hintBtn">${t('💡 Hint (−3)')}</button><button class="link-btn" id="skip">${t('Give up')}</button>`}<span class="muted small" id="note"></span></div>`;
   let i = 0, score = 0, hints = 0, waiting = false, wordStart = 0, autoNext, stopTimer = () => {};
   const results = []; const t0 = Date.now();
@@ -822,10 +822,10 @@ function runChallenge(id) {
     $('#note').textContent = ok ? (sprint ? '' : t('+{n} pts', { n: pts })) : given ? t('You typed “{v}” · Press Enter', { v: given }) : t('Press Enter to continue');
     if (sprint) { $('#counter').textContent = t('{n} read', { n: results.filter((r) => r.ok).length }); autoNext = setTimeout(next, ok ? 450 : 1100); }
     else if (ok) autoNext = setTimeout(next, 1100);
-    else { input.value = ''; input.placeholder = t('press Enter'); }
+    else { input.value = ''; input.placeholder = t('Press Enter to continue'); }
   }
   function next() {
-    clearTimeout(autoNext); i++; input.placeholder = t('type the romaji…');
+    clearTimeout(autoNext); i++; input.placeholder = t('Type the romaji');
     if (i >= words.length) return finish(); show();
   }
   async function finish(early) {
@@ -839,7 +839,7 @@ function runChallenge(id) {
     if (early && !location.hash.startsWith('#/challenge')) return;
     renderSummary({
       title: t(def.name), results, durationMs, xpGain: r.xpGain, newBest: r.newBest, wordMode: true,
-      extraStats: [[finalScore, t(sprint ? 'words read' : 'points')], [me.best[id] || finalScore, t('personal best')]],
+      extraStats: [[finalScore, t(sprint ? 'Words read' : 'Points')], [me.best[id] || finalScore, t('Personal best')]],
       actions: [
         ...(id === 'daily' ? [] : [{ label: t('Play again'), run: () => go('#/challenge/' + id) }]),
         { label: t('Home'), run: () => go('#/home') },
@@ -938,12 +938,12 @@ function renderProfile() {
     </section>
 
     <section class="stat-tiles">
-      <div class="tile fire"><span class="t-icon">🔥</span><strong>${s.current}</strong><span>${t('current streak')}</span></div>
-      <div class="tile"><span class="t-icon">🏔️</span><strong>${s.longest}</strong><span>${t('longest streak')}</span></div>
-      <div class="tile"><span class="t-icon">🃏</span><strong>${fmtNum(u.stats.reviewed)}</strong><span>${t('total reviews')}</span></div>
-      <div class="tile"><span class="t-icon">🎯</span><strong>${acc}%</strong><span>${t('accuracy')}</span></div>
-      <div class="tile"><span class="t-icon">⏳</span><strong>${fmtDuration(u.stats.timeMs, true)}</strong><span>${t('time studied')}</span></div>
-      <div class="tile"><span class="t-icon" lang="ja">字</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><span>${t('kana mastered')}</span></div>
+      <div class="tile fire"><span class="t-icon">🔥</span><strong>${s.current}</strong><span>${t('Current streak')}</span></div>
+      <div class="tile"><span class="t-icon">🏔️</span><strong>${s.longest}</strong><span>${t('Longest streak')}</span></div>
+      <div class="tile"><span class="t-icon">🃏</span><strong>${fmtNum(u.stats.reviewed)}</strong><span>${t('Total reviews')}</span></div>
+      <div class="tile"><span class="t-icon">🎯</span><strong>${acc}%</strong><span>${t('Accuracy')}</span></div>
+      <div class="tile"><span class="t-icon">⏳</span><strong>${fmtDuration(u.stats.timeMs, true)}</strong><span>${t('Time studied')}</span></div>
+      <div class="tile"><span class="t-icon" lang="ja">字</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><span>${t('Kana mastered')}</span></div>
     </section>
 
     <section class="profile-grid">
@@ -989,16 +989,16 @@ function renderProfile() {
       </div>
       <div class="settings-body">
         <form class="set-pane" data-p="profile" id="profileForm" ${tab === 'profile' ? '' : 'hidden'}>
-          <label class="field"><span>${t('Display name')}</span><input name="displayName" maxlength="40" value="${esc(u.displayName)}" required></label>
-          <label class="field"><span>${t('Bio')}</span><textarea name="bio" maxlength="160" rows="2" placeholder="${t('Why are you learning Japanese?')}">${esc(u.bio)}</textarea></label>
-          <label class="field"><span>${t('Daily goal')} <em>${t('(reviews per day)')}</em></span><input name="dailyGoal" type="number" min="5" max="500" value="${u.dailyGoal}"></label>
+          <label class="field"><span>${t('Display name')}</span><input name="displayName" maxlength="40" value="${esc(u.displayName)}" required placeholder="${t('Enter your display name')}"></label>
+          <label class="field"><span>${t('Bio')}</span><textarea name="bio" maxlength="160" rows="2" placeholder="${t('Share why you are learning Japanese')}">${esc(u.bio)}</textarea></label>
+          <label class="field"><span>${t('Daily goal')} <em>${t('(reviews per day)')}</em></span><input name="dailyGoal" type="number" min="5" max="500" value="${u.dailyGoal}" placeholder="${t('Enter a number from 5 to 500')}"></label>
           <div class="photo-row">${avatar(u, 'sm')}<label class="btn ghost sm">${t('Upload photo')}<input type="file" id="photo2" accept="image/png,image/jpeg,image/webp" hidden></label>${u.avatar ? `<button type="button" class="link-btn" id="removePhoto">${t('Remove photo')}</button>` : ''}</div>
           <button class="btn primary">${t('Save profile')}</button>
         </form>
         <form class="set-pane" data-p="password" id="pwForm" ${tab === 'password' ? '' : 'hidden'}>
-          <label class="field"><span>${t('Current password')}</span><input name="current" type="password" autocomplete="current-password" required></label>
-          <label class="field"><span>${t('New password')}</span><input name="next" type="password" autocomplete="new-password" minlength="6" required></label>
-          <label class="field"><span>${t('Confirm new password')}</span><input name="confirm" type="password" autocomplete="new-password" required></label>
+          <label class="field"><span>${t('Current password')}</span><input name="current" type="password" autocomplete="current-password" required placeholder="${t('Enter your current password')}"></label>
+          <label class="field"><span>${t('New password')}</span><input name="next" type="password" autocomplete="new-password" minlength="6" required placeholder="${t('Create a new password (6+ characters)')}"></label>
+          <label class="field"><span>${t('Confirm new password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your new password')}"></label>
           <p class="form-error" id="pwError"></p>
           <button class="btn primary">${t('Change password')}</button>
         </form>
@@ -1097,9 +1097,9 @@ function streakCard(u) {
       <button type="button" class="btn ghost sm" id="hmExpand" aria-haspopup="dialog">${t('⤢ Full year')}</button></div>
     ${hm.html}
     <div class="hm-facts">
-      <div><strong>${f.active}</strong><span>${t('active days')}</span></div>
-      <div><strong>${fmtNum(f.best)}</strong><span>${t('most in a day')}</span></div>
-      <div><strong>${f.goalDays}</strong><span>${t('goal days')}</span></div>
+      <div><strong>${f.active}</strong><span>${t('Active days')}</span></div>
+      <div><strong>${fmtNum(f.best)}</strong><span>${t('Most in a day')}</span></div>
+      <div><strong>${f.goalDays}</strong><span>${t('Goal days')}</span></div>
     </div>
   </div>`;
 }

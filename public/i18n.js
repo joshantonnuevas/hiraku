@@ -28,7 +28,7 @@ const JA = {
   'Switch to light mode': 'ライトモードに切り替え', 'Switch to dark mode': 'ダークモードに切り替え',
   'Light mode': 'ライトモード', 'Dark mode': 'ダークモード',
   'Language': '言語', 'Switch to English': '英語に切り替え', 'Switch to Japanese': '日本語に切り替え',
-  'just now': 'たった今', '{n} min ago': '{n}分前', '{n} h ago': '{n}時間前', 'yesterday': '昨日', '{n} days ago': '{n}日前',
+  'Just now': 'たった今', '{n} min ago': '{n}分前', '{n} h ago': '{n}時間前', 'Yesterday': '昨日', '{n} days ago': '{n}日前',
   '{s}s': '{s}秒', '{m}m {s}s': '{m}分{s}秒', '{h}h {m}m': '{h}時間{m}分', '{m}m': '{m}分', '<1s': '1秒未満',
   'Tip': 'ヒント',
 
@@ -83,7 +83,7 @@ const JA = {
   // ---- week chart
   'This week': '今週', '{n} reviews': '{n}回', '{n} review': '{n}回', 'goal {n}': '目標 {n}', 'Today': '今日',
   '{day}: {n} reviews': '{day}: {n}回', '{day}: {n} review': '{day}: {n}回',
-  'days practiced': '練習した日', 'goal met': '目標達成', 'daily average': '1日平均',
+  'Days practiced': '練習した日', 'Goal met': '目標達成', 'Daily average': '1日平均',
 
   // ---- levels
   'Beginner 初心者': '初心者', 'Learner 学習者': '学習者', 'Reader 読者': '読者', 'Scholar 学者': '学者', 'Master 達人': '達人', 'Sensei 先生': '先生',
@@ -118,7 +118,7 @@ const JA = {
   'Log in to continue your streak.': 'ログインして連続記録を続けましょう。',
   'Create a free account to track your progress.': '無料アカウントを作って進捗を記録しましょう。',
   'Email': 'メールアドレス', 'Username': 'ユーザー名', 'Display name': '表示名', '(optional)': '(任意)',
-  'Your password': 'パスワード', 'At least 6 characters': '6文字以上', 'Show password': 'パスワードを表示', 'Confirm password': 'パスワード(確認)',
+  'Show password': 'パスワードを表示', 'Confirm password': 'パスワード(確認)',
   'Demo mode: accounts are saved in this browser only. Add your Supabase keys to go live.':
     'デモモード: アカウントはこのブラウザにのみ保存されます。公開するには Supabase のキーを設定してください。',
   'Start learning': '学習をはじめる',
@@ -145,7 +145,7 @@ const JA = {
   '{n} more review to hit today\'s goal.': '今日の目標まであと{n}回。',
   'Tip of the day': '今日のヒント',
   '{n} of {goal} reviews today': '今日は{goal}回中{n}回',
-  '/ {n} today': '/ 今日 {n}', 'day streak': '日連続', 'Lv': 'Lv',
+  '/ {n} today': '/ 今日 {n}', 'Day streak': '日連続', 'Lv': 'Lv',
   'Flashcards': 'フラッシュカード', 'Characters': '文字', 'Hiragana': 'ひらがな', 'Katakana': 'カタカナ', 'Both': '両方',
   'Include': '追加する', 'Dakuten': '濁音', 'Handakuten': '半濁音', 'Combinations': '拗音',
   'Timer per card': '1枚ごとのタイマー', 'Off': 'なし', 'Cards': '枚数', 'All': '全部',
@@ -161,7 +161,7 @@ const JA = {
   'Hiragana + Katakana': 'ひらがな + カタカナ', 'dakuten': '濁音', 'handakuten': '半濁音', 'combos': '拗音', ', ': '、',
 
   // ---- sessions
-  'Session stats': 'セッションの記録', 'Live stats': 'リアルタイム記録', 'correct': '正解', 'missed': 'ミス', 'accuracy': '正答率', 'elapsed': '経過時間',
+  'Session stats': 'セッションの記録', 'Live stats': 'リアルタイム記録', 'Correct': '正解', 'Missed': 'ミス', 'Accuracy': '正答率', 'Elapsed': '経過時間',
   'Quit session': 'セッションをやめる', 'Quit (Esc)': 'やめる (Esc)', 'Recent answers': '最近の回答',
   'Your answers will appear here as you go.': '答えるとここに表示されます。',
   'Quit this session?': 'このセッションをやめますか?', 'Your answers so far will still be saved to your progress.': 'ここまでの回答は進捗に保存されます。',
@@ -170,17 +170,17 @@ const JA = {
   'Could not save progress: {msg}': '進捗を保存できませんでした: {msg}',
   'Perfect!': 'パーフェクト!', 'Excellent!': 'すばらしい!', 'Nice work!': 'よくできました!', 'Keep going!': 'その調子!', "It's okay, practice makes perfect": '大丈夫、練習あるのみ!',
   '{verdict} {title} complete.': '「{title}」完了!',
-  '🏆 New personal best!': '🏆 自己ベスト更新!', 'time': '時間', 'XP earned': '獲得XP',
+  '🏆 New personal best!': '🏆 自己ベスト更新!', 'Time': '時間', 'XP earned': '獲得XP',
   'Words you read': '読んだ単語', 'Review these': '復習しよう', "You didn't miss a single one. 🎯": '全問正解です。🎯', 'Done': '完了',
-  'Tap or press Space to flip': 'タップかスペースキーでめくる', 'type romaji…': 'ローマ字を入力…', 'Your answer in romaji': 'ローマ字での答え',
+  'Tap or press Space to flip': 'タップかスペースキーでめくる', 'Your answer in romaji': 'ローマ字での答え',
   'Check': '答え合わせ', "I don't know": 'わからない', '✗ Missed': '✗ ミス', '✓ Got it': '✓ 正解', 'Flip card': 'めくる',
   "⏱ time's up": '⏱ 時間切れ', '{n} in a row 🔥': '{n}連続 🔥', 'Correct!': '正解!', 'You typed “{v}”': '入力: 「{v}」', 'Not quite': '惜しい',
-  'Press Enter to continue': 'Enter キーで次へ', 'press Enter': 'Enter で次へ', 'Saving…': '保存中…',
+  'Press Enter to continue': 'Enter キーで次へ', 'Saving…': '保存中…',
   'Practice {n} missed': 'ミスした{n}枚を練習', 'Missed cards': 'ミスしたカード', 'New round': 'もう一度', 'Home': 'ホーム',
-  'best combo': '最大連続正解', 'per card': '1枚あたり',
-  '{n} read': '{n}語', 'Score': 'スコア', 'type the romaji…': 'ローマ字を入力…', 'Skip →': 'スキップ →', '💡 Hint (−3)': '💡 ヒント (−3)', 'Give up': 'ギブアップ',
+  'Best combo': '最大連続正解', 'Per card': '1枚あたり',
+  '{n} read': '{n}語', 'Score': 'スコア', 'Skip →': 'スキップ →', '💡 Hint (−3)': '💡 ヒント (−3)', 'Give up': 'ギブアップ',
   '+{n} pts': '+{n}点', 'You typed “{v}” · Press Enter': '入力: 「{v}」・Enter で次へ',
-  'Play again': 'もう一度プレイ', 'words read': '読んだ語数', 'points': '点数', 'personal best': '自己ベスト',
+  'Play again': 'もう一度プレイ', 'Words read': '読んだ語数', 'Points': '点数', 'Personal best': '自己ベスト',
 
   // ---- heatmap
   'No practice on {date}': '{date}: 練習なし', '{n} reviews on {date}': '{date}: {n}回', '{n} review on {date}': '{date}: {n}回',
@@ -191,13 +191,13 @@ const JA = {
   'Change photo': '写真を変更', '@{user} · Learning since {date}': '@{user}・{date}から学習中',
   'No bio yet. Add one in settings below.': '自己紹介はまだありません。下の設定から追加できます。',
   '{a} / {b} XP to level {n}': 'レベル{n}まで {a} / {b} XP',
-  'current streak': '現在の連続記録', 'longest streak': '最長連続記録', 'total reviews': '合計復習回数', 'time studied': '学習時間', 'kana mastered': 'マスターした文字',
+  'Current streak': '現在の連続記録', 'Longest streak': '最長連続記録', 'Total reviews': '合計復習回数', 'Time studied': '学習時間', 'Kana mastered': 'マスターした文字',
   'Kana mastery': '文字の習得状況', 'Not seen': '未学習', 'Learning': '学習中', 'Familiar': 'なじみあり', 'Mastered': 'マスター',
   'Dakuten · Handakuten': '濁音・半濁音', '{c}/{s} correct': '{s}回中{c}回正解', 'not seen yet': 'まだ出題なし',
   'Achievements': '実績', 'Personal bests': '自己ベスト', '{n} words': '{n}語', '{n} pts': '{n}点', 'Daily sets completed': 'クリアした今日のセット',
   'Recent sessions': '最近のセッション', 'Challenge': 'チャレンジ', 'No sessions yet.': 'まだセッションがありません。', 'Start your first one →': '最初のセッションをはじめる →',
   'Streak calendar': '連続記録カレンダー', '{n} reviews in the last 4 months': '過去4か月で{n}回', '⤢ Full year': '⤢ 1年分を表示',
-  'active days': '練習した日数', 'most in a day': '1日の最多', 'goal days': '目標達成日',
+  'Active days': '練習した日数', 'Most in a day': '1日の最多', 'Goal days': '目標達成日',
   '{n} reviews in the last year': '過去1年で{n}回',
   '{n} active days · longest streak {m} days': '練習した日数 {n}日・最長連続 {m}日',
   '{n} active day · longest streak {m} days': '練習した日数 {n}日・最長連続 {m}日',
@@ -212,7 +212,7 @@ const JA = {
 
   // ---- settings
   '👤 Profile': '👤 プロフィール', '🔑 Password': '🔑 パスワード', '🎨 Appearance': '🎨 表示と言語', '🚪 Account': '🚪 アカウント',
-  'Bio': '自己紹介', 'Why are you learning Japanese?': '日本語を学んでいる理由は?', 'Daily goal': '1日の目標', '(reviews per day)': '(1日の復習回数)',
+  'Bio': '自己紹介', 'Daily goal': '1日の目標', '(reviews per day)': '(1日の復習回数)',
   'Upload photo': '写真をアップロード', 'Remove photo': '写真を削除', 'Save profile': 'プロフィールを保存',
   'Current password': '現在のパスワード', 'New password': '新しいパスワード', 'Confirm new password': '新しいパスワード(確認)', 'Change password': 'パスワードを変更',
   'Theme': 'テーマ',
@@ -234,6 +234,14 @@ const JA = {
   'Delete your account?': 'アカウントを削除しますか?',
   'This permanently deletes your account and all progress. This cannot be undone.': 'アカウントとすべての進捗が完全に削除されます。元に戻すことはできません。',
   'Delete forever': '完全に削除', 'Account deleted. さようなら!': 'アカウントを削除しました。さようなら!',
+
+  // ---- placeholders
+  'Enter your email': 'メールアドレスを入力', 'Enter a username': 'ユーザー名を入力', 'Enter your name': '名前を入力',
+  'Enter your password': 'パスワードを入力', 'Create a password (6+ characters)': 'パスワードを作成(6文字以上)',
+  'Re-enter your password': 'パスワードをもう一度入力', 'Type the romaji': 'ローマ字を入力',
+  'Share why you are learning Japanese': '日本語を学んでいる理由を入力', 'Enter your display name': '表示名を入力',
+  'Enter a number from 5 to 500': '5〜500の数字を入力', 'Enter your current password': '現在のパスワードを入力',
+  'Create a new password (6+ characters)': '新しいパスワードを作成(6文字以上)', 'Re-enter your new password': '新しいパスワードをもう一度入力',
 
   // ---- server / validation errors (backend.js)
   'Please enter a valid email address.': '正しいメールアドレスを入力してください。',
