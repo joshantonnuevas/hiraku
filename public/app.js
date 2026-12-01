@@ -83,13 +83,13 @@ function themeButton(extra = '') {
   const dark = effectiveTheme() === 'dark';
   return `<button type="button" class="icon-btn theme-btn ${extra}" data-theme-toggle aria-label="${t(dark ? 'Switch to light mode' : 'Switch to dark mode')}" data-tip="${t(dark ? 'Light Mode' : 'Dark Mode')}">${dark ? SUN : MOON}</button>`;
 }
-// Color themes. Sakura is the default; boot.js applies the saved one before the first paint.
+// Color themes. Classic is the default (boot.js sets it, or the saved one, before the first paint).
 const PALETTES = [
+  { v: 'classic', name: 'Classic', ja: '橙', a: '#d9452b', b: '#c9921b', meta: '#bf3a22' },
   { v: 'sakura', name: 'Sakura', ja: '桜', a: '#7d2e46', b: '#e8a0b4', meta: '#7d2e46' },
   { v: 'shu', name: 'Shu', ja: '朱', a: '#c8102e', b: '#e8705f', meta: '#c8102e' },
   { v: 'ai', name: 'Ai', ja: '藍', a: '#1f3a5f', b: '#c9a227', meta: '#1f3a5f' },
   { v: 'matcha', name: 'Matcha', ja: '抹茶', a: '#55721a', b: '#8b5e3c', meta: '#55721a' },
-  { v: 'classic', name: 'Classic', ja: '橙', a: '#d9452b', b: '#c9921b', meta: '#bf3a22' },
 ];
 const currentPalette = () => document.documentElement.dataset.palette || 'sakura';
 function applyPalette(v) {

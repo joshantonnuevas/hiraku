@@ -106,4 +106,9 @@ union all
 select 'color theme saved per player',
        case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'palette')
              and has_column_privilege('authenticated', 'public.profiles', 'palette', 'update') then 'OK'
-            else 'FAIL: run 2026-12-01-color-theme.sql' end;
+            else 'FAIL: run 2026-12-01-color-theme.sql' end
+union all
+select 'Classic is the default color theme',
+       case when (select column_default from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'palette') is null
+             and (select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'palette') = 'YES'
+            then 'OK' else 'FAIL: run 2026-12-01-classic-default.sql' end;

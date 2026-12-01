@@ -2827,3 +2827,13 @@ alter table public.profiles add column if not exists palette text not null defau
 alter table public.profiles drop constraint if exists profiles_palette_check;
 alter table public.profiles add constraint profiles_palette_check check (palette in ('sakura', 'shu', 'ai', 'matcha', 'classic'));
 grant update (display_name, bio, daily_goal, avatar_url, on_leaderboard, palette) on public.profiles to authenticated;
+
+-- ---------------------------------------------------------------- classic is the default theme (2026-12-01-classic-default.sql)
+-- Make Classic (orange) the default color theme. Run once in the Supabase SQL Editor (safe to re-run).
+-- Needs 2026-12-01-color-theme.sql first.
+-- An empty theme now means "not picked yet", which shows Classic. Everyone who still has the old
+-- automatic Sakura value is moved to "not picked", so they get Classic too.
+
+alter table public.profiles alter column palette drop not null;
+alter table public.profiles alter column palette set default null;
+update public.profiles set palette = null where palette = 'sakura';
