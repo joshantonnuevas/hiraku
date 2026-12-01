@@ -1136,12 +1136,12 @@ function renderProfile() {
     </section>
 
     <section class="stat-tiles">
-      <div class="tile fire"><span class="t-icon">🔥</span><strong>${s.current}</strong><span>${t('Current Streak')}</span></div>
-      <div class="tile"><span class="t-icon">🏔️</span><strong>${s.longest}</strong><span>${t('Longest Streak')}</span></div>
-      <div class="tile"><span class="t-icon">🃏</span><strong>${fmtNum(reviews(u))}</strong><span>${t('Total Reviews')}</span></div>
-      <div class="tile"><span class="t-icon">🎯</span><strong>${acc}%</strong><span>${t('Accuracy')}</span></div>
-      <div class="tile"><span class="t-icon">⏳</span><strong>${fmtDuration(u.stats.timeMs, true)}</strong><span>${t('Time Studied')}</span></div>
-      <div class="tile"><span class="t-icon" lang="ja">字</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><span>${t('Kana Mastered')}</span></div>
+      <div class="tile fire"><span class="t-label">${t('Current Streak')}</span><strong>${s.current}<small>${t(s.current === 1 ? 'day' : 'days')}</small></strong></div>
+      <div class="tile"><span class="t-label">${t('Longest Streak')}</span><strong>${s.longest}<small>${t(s.longest === 1 ? 'day' : 'days')}</small></strong></div>
+      <div class="tile"><span class="t-label">${t('Total Reviews')}</span><strong>${fmtNum(reviews(u))}</strong></div>
+      <div class="tile"><span class="t-label">${t('Accuracy')}</span><strong>${acc}<small>%</small></strong><i class="t-bar"><b style="width:${acc}%"></b></i></div>
+      <div class="tile"><span class="t-label">${t('Time Studied')}</span><strong>${fmtDuration(u.stats.timeMs, true)}</strong></div>
+      <div class="tile"><span class="t-label">${t('Kana Mastered')}</span><strong>${masteredCount(u.kanaStats)}<small>/${TOTAL_KANA}</small></strong><i class="t-bar"><b style="width:${(masteredCount(u.kanaStats) / TOTAL_KANA * 100).toFixed(1)}%"></b></i></div>
     </section>
 
     <section class="profile-grid">

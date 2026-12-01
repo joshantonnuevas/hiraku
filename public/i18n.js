@@ -296,4 +296,5 @@ const JA = {
   'Flashcards are for practice, so they give no XP. Earn XP and climb the leaderboard in the Reading Challenges.': 'フラッシュカードは練習用なのでXPはもらえません。読みチャレンジでXPを獲得してランキングを上がろう。',
   'Ranked by XP from Reading Challenges. Updates after every challenge.': '読みチャレンジで獲得したXPの順位です。チャレンジのたびに更新されます。',
   'Read the word, type it in romaji or kana. Challenges earn XP.': '単語を読んで、ローマ字かかなで入力しよう。チャレンジでXPがもらえます。',
+  'day': '日', 'days': '日',
 };

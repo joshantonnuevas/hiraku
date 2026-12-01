@@ -348,12 +348,16 @@ button { font: inherit; color: inherit; }
 .level-badge { width: 60px; height: 60px; border-radius: 16px; display: grid; place-content: center; text-align: center; background: linear-gradient(145deg, var(--gold), var(--accent)); color: #fff; font: 900 1.6rem/1 var(--font-round); transform: rotate(-4deg); }
 .level-badge span { font-size: .7rem; opacity: .85; }
 .stat-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
-.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 2px; box-shadow: var(--shadow); }
-.tile .t-icon { font-size: 1.3rem; }
-.tile strong { font-family: var(--font-round); font-size: 1.6rem; line-height: 1.15; }
-.tile strong small { font-size: .85rem; color: var(--muted); }
-.tile span:last-child { color: var(--muted); font-size: .8rem; }
-.tile.fire { background: linear-gradient(150deg, var(--accent-soft), var(--surface)); }
+.tile { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 15px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); min-width: 0; }
+.tile::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--line-2); }
+.tile.fire::before { background: var(--accent); }
+.tile .t-label { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.3; }
+.tile strong { font-family: var(--font-round); font-size: 1.75rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile strong small { font-size: .8rem; font-weight: 700; color: var(--muted); margin-left: .2em; }
+.tile.fire strong { color: var(--accent); }
+.t-bar { display: block; height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: auto; }
+.t-bar b { display: block; height: 100%; border-radius: inherit; background: var(--ink-2); }
+:lang(ja) .tile .t-label { letter-spacing: .02em; }
 
 .heatmap-scroll { overflow-x: auto; padding-bottom: 6px; }
 .heatmap { width: max-content; margin: 0 auto; --cell: 12px; --gap: 3px; font-size: .74rem; color: var(--muted); }
