@@ -337,4 +337,5 @@ const JA = {
   'Not quite. Check where stroke {n} starts and which way it goes.': 'ちょっと違うよ。{n}画目の書き始めと向きを確かめよう。',
   'Start again from stroke 1.': '1画目からもう一度。',
   'Done, with {n} retry.': 'できた!やり直し{n}回。', 'Skipped': 'スキップ',
+  'Please wait {n} second before starting a new round.': '次のラウンドまで{n}秒お待ちください。', 'Please wait {n} seconds before starting a new round.': '次のラウンドまで{n}秒お待ちください。',
 };

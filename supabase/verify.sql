@@ -45,4 +45,7 @@ select 'server decides study dates and answer times',
        case when to_regprocedure('public.study_day(uuid,date)') is null
               or pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) not like '%public.study_day(uid, p_day)%'
               or pg_get_functiondef('public.submit_answer(uuid,int,text,int)'::regprocedure) like '%greatest(coalesce(p_ms%'
-            then 'FAIL: run 2026-12-01-server-time.sql' else 'OK' end;
+            then 'FAIL: run 2026-12-01-server-time.sql' else 'OK' end
+union all
+select 'one new round per minute',
+       case when pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) like '%before starting a new round%' then 'OK' else 'FAIL: run 2026-12-01-one-session-per-minute.sql' end;

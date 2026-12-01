@@ -1079,7 +1079,12 @@ async function dealRun(route, kind, mode, challengeId, options) {
     const run = await startRun(kind, mode, challengeId, options);
     try { sessionStorage.removeItem('hiraku-outdated-reload'); } catch {}
     return location.hash.startsWith(route) ? run : null;
-  } catch (e) { if (reloadIfOutdated(e)) return null; toast(t('Could not start: {msg}', { msg: t(e.message) }), 'bad'); go('#/home'); return null; }
+  } catch (e) {
+    if (reloadIfOutdated(e)) return null;
+    const wait = /Please wait (\d+) seconds? before starting a new round/.exec(e.message || '');
+    toast(wait ? plural(+wait[1], 'Please wait {n} second before starting a new round.', 'Please wait {n} seconds before starting a new round.') : t('Could not start: {msg}', { msg: t(e.message) }), 'bad');
+    go('#/home'); return null;
+  }
 }
 const WORDS = new Map([...HIRAGANA_WORDS.map((w) => ['hw:' + w[0], w]), ...KATAKANA_WORDS.map((w) => ['kw:' + w[0], w])]);
 const itemCard = (id) => (id.startsWith('j:') ? kanjiCard(id.slice(2)) : id.startsWith('k:') ? cardFor(id.slice(2)) : null);
