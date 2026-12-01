@@ -1953,7 +1953,7 @@ function resizeImage(file, size) {
 
 // ---------------------------------------------------------------- cursor (mouse only)
 // The cursor itself is plain CSS (see styles.css), so it never lags. This only adds a small
-// burst of sakura petals where you click. Off on touch screens and for reduced motion.
+// Burst of little particles where you click, matching the color theme (petals, embers, sparks, drops, tea leaves). Off on touch screens and for reduced motion.
 (function petalClicks() {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   addEventListener('pointerdown', (e) => {

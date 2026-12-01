@@ -823,9 +823,20 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
   html button:disabled, html button:disabled * { cursor: var(--cur), not-allowed; }
 }
 .petals { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 200; }
-.petals i { position: absolute; left: -5px; top: -4px; width: 10px; height: 7px; border-radius: 80% 10% 80% 10%;
-  background: linear-gradient(135deg, #fff2f5, #ffb0c1); box-shadow: 0 0 0 .6px rgba(150, 40, 60, .35); opacity: 0; transform: rotate(var(--a)) translateX(0) scale(var(--s));
+.petals i { position: absolute; left: calc(var(--pt-w) / -2); top: calc(var(--pt-h) / -2); width: var(--pt-w); height: var(--pt-h); border-radius: var(--pt-r);
+  background: var(--pt-bg); box-shadow: 0 0 0 .6px var(--pt-edge); opacity: 0; transform: rotate(var(--a)) translateX(0) scale(var(--s));
   animation: petal .65s cubic-bezier(.2, .7, .3, 1) forwards; }
+.petals i:nth-child(even) { background: var(--pt-bg2, var(--pt-bg)); }
+/* Click and welcome particles follow the color theme. Sakura (no attribute): cherry petals. */
+:root { --pt-w: 10px; --pt-h: 7px; --pt-r: 80% 10% 80% 10%; --pt-bg: linear-gradient(135deg, #fff2f5, #ffb0c1); --pt-edge: rgba(150, 40, 60, .35); }
+/* Classic: glowing embers */
+:root[data-palette="classic"] { --pt-w: 7px; --pt-h: 7px; --pt-r: 50%; --pt-bg: radial-gradient(circle at 35% 35%, #ffe08a, #f08a3c 55%, #d9452b); --pt-bg2: radial-gradient(circle at 35% 35%, #fff4d6, #f5b041 60%, #e06a2b); --pt-edge: rgba(217, 69, 43, .35); }
+/* Shu: vermilion sparks, thin streaks that fly outward */
+:root[data-palette="shu"] { --pt-w: 13px; --pt-h: 3px; --pt-r: 3px; --pt-bg: linear-gradient(90deg, rgba(200, 16, 46, 0), #c8102e 45%, #ff8a7a); --pt-edge: transparent; }
+/* Ai: indigo and gold drops */
+:root[data-palette="ai"] { --pt-w: 7px; --pt-h: 7px; --pt-r: 50%; --pt-bg: radial-gradient(circle at 35% 35%, #6f8fc2, #1f3a5f); --pt-bg2: radial-gradient(circle at 35% 35%, #ffe9a6, #c9a227); --pt-edge: rgba(31, 58, 95, .3); }
+/* Matcha: little tea leaves */
+:root[data-palette="matcha"] { --pt-w: 11px; --pt-h: 6px; --pt-r: 0 80% 0 80%; --pt-bg: linear-gradient(135deg, #c5d98a, #6b8e23); --pt-bg2: linear-gradient(135deg, #a9c46a, #55721a); --pt-edge: rgba(60, 80, 20, .35); }
 @keyframes petal {
   0% { opacity: 0; transform: rotate(var(--a)) translateX(2px) scale(var(--s)) rotate(0deg); }
   20% { opacity: 1; }
@@ -1094,3 +1105,6 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
 @keyframes wl-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes wl-out { to { opacity: 0; } }
 @keyframes wl-lift { to { transform: translateY(-24px) scale(1.04); } }
+/* Ai drops: lighter indigo so they show on dark backgrounds */
+:root[data-palette="ai"][data-theme="dark"] { --pt-bg: radial-gradient(circle at 35% 35%, #c3d4f0, #6f8fc2); }
+@media (prefers-color-scheme: dark) { :root[data-palette="ai"]:not([data-theme="light"]) { --pt-bg: radial-gradient(circle at 35% 35%, #c3d4f0, #6f8fc2); } }
