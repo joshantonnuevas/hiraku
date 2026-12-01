@@ -143,9 +143,12 @@ async function supabaseBackend(url, key) {
       if (res.error) res = await q(cols); // replies not switched on yet
       const rows = (await wrap(Promise.resolve(res))).reverse().map(chatRow);
       if (rows.length) {
-        const { data } = await sb.from('chat_reactions').select('message_id,user_id,emoji').in('message_id', rows.map((r) => r.id));
+        const ids = rows.map((r) => r.id);
+        let rx = await sb.from('chat_reactions').select('message_id,user_id,emoji,display_name').in('message_id', ids);
+        if (rx.error) rx = await sb.from('chat_reactions').select('message_id,user_id,emoji').in('message_id', ids);
+        const { data } = rx;
         const byId = new Map(rows.map((r) => [r.id, r]));
-        (data || []).forEach((x) => byId.get(x.message_id)?.reactions.push({ uid: x.user_id, emoji: x.emoji }));
+        (data || []).forEach((x) => byId.get(x.message_id)?.reactions.push({ uid: x.user_id, emoji: x.emoji, name: x.display_name }));
       }
       return rows;
     },
@@ -153,7 +156,7 @@ async function supabaseBackend(url, key) {
     react(messageId, emoji) { return wrap(sb.rpc('toggle_reaction', { p_message: messageId, p_emoji: emoji })); },
     subscribeChat(userId, onMessage, onOnline, onReact = () => {}) {
       const ch = sb.channel('hiraku-chat', { config: { presence: { key: userId } } });
-      const reaction = (r, on) => r?.message_id && onReact({ mid: r.message_id, uid: r.user_id, emoji: r.emoji, on });
+      const reaction = (r, on) => r?.message_id && onReact({ mid: r.message_id, uid: r.user_id, emoji: r.emoji, name: r.display_name, on });
       ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (p) => onMessage(chatRow(p.new)))
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions' }, (p) => reaction(p.new, true))
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_reactions' }, (p) => reaction(p.old, false))
@@ -350,9 +353,9 @@ function demoBackend() {
       const u = current(load()); if (!CHAT_REACTIONS.includes(emoji)) fail('Unknown reaction');
       const list = await this.chatHistory(); const m = list.find((x) => x.id === mid); if (!m) fail('That message is no longer available.');
       m.reactions ||= []; const i = m.reactions.findIndex((r) => r.uid === u.id && r.emoji === emoji);
-      if (i >= 0) m.reactions.splice(i, 1); else m.reactions.push({ uid: u.id, emoji });
+      if (i >= 0) m.reactions.splice(i, 1); else m.reactions.push({ uid: u.id, emoji, name: u.displayName });
       localStorage.setItem('hiraku-demo-chat', JSON.stringify(list));
-      chatEmit({ type: 'react', r: { mid, uid: u.id, emoji, on: i < 0 } });
+      chatEmit({ type: 'react', r: { mid, uid: u.id, emoji, name: u.displayName, on: i < 0 } });
       return { on: i < 0 };
     },
     subscribeChat(userId, onMessage, onOnline, onReact = () => {}) {

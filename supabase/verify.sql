@@ -91,4 +91,13 @@ select 'chat reactions and replies',
             when has_table_privilege('authenticated', 'public.chat_reactions', 'insert') or has_table_privilege('authenticated', 'public.chat_reactions', 'delete')
               then 'FAIL: reactions are writable from the browser'
             when pg_get_functiondef('public.toggle_reaction(bigint,text)'::regprocedure) not like '%rate_ok(%' then 'FAIL: reactions are not rate limited'
-            else 'OK' end;
+            else 'OK' end
+union all
+select 'chat shows who reacted',
+       case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'chat_reactions' and column_name = 'display_name')
+             and pg_get_functiondef('public.toggle_reaction(bigint,text)'::regprocedure) like '%display_name%' then 'OK'
+            else 'FAIL: run 2026-12-01-chat-reaction-names.sql' end
+union all
+select 'leaderboard can run (not read-only)',
+       case when (select provolatile from pg_proc where oid = to_regprocedure('public.leaderboard(text)')) = 'v' then 'OK'
+            else 'FAIL: run 2026-12-01-fix-leaderboard.sql' end;

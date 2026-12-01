@@ -451,7 +451,7 @@ function boardRow(r, top) {
 }
 function boardHtml(d) {
   if (!d) return `<p class="muted small board-note">${t('Loading…')}</p>`;
-  if (d.error) return `<p class="muted small board-note">${t(d.limited ? 'Rate Limited. Please try again later.' : 'The leaderboard could not be loaded. Try again later.')}</p>`;
+  if (d.error) return `<p class="muted small board-note">${t(d.limited ? 'Rate Limited. Please try again later.' : 'The leaderboard could not be loaded.')} <button type="button" class="link-btn" id="boardRetry">${t('Try Again')}</button></p>`;
   const week = d.period === 'week';
   if (!d.top.length) return `<p class="muted small board-note">${t(week ? 'No one has earned XP this week yet. Finish a session to take first place!' : 'No one has earned XP yet. Finish a session to take first place!')}</p>`;
   const podium = d.top.slice(0, 3), rest = d.top.slice(3);
@@ -465,7 +465,9 @@ function boardHtml(d) {
 }
 async function loadBoard(period) {
   try { boardCache[period] = await be.leaderboard(period); } catch (e) { boardCache[period] = { error: true, limited: /Rate Limited/i.test(e.message) }; }
-  const el = $('#board'); if (el && boardPeriod === period) el.innerHTML = boardHtml(boardCache[period]);
+  const el = $('#board'); if (!el || boardPeriod !== period) return;
+  el.innerHTML = boardHtml(boardCache[period]);
+  const retry = $('#boardRetry', el); if (retry) retry.onclick = () => { el.innerHTML = boardHtml(null); loadBoard(period); };
 }
 
 function renderHome() {
@@ -750,22 +752,28 @@ function chatMount() {
   const drawReacts = (id) => {
     const m = chat.msgs.get(id), li = li$(id); if (!m || !li) return;
     const box = $('.chat-reacts', li); const counts = new Map();
-    m.reactions.forEach((r) => { const c = counts.get(r.emoji) || { n: 0, mine: false }; c.n++; if (r.uid === me.id) c.mine = true; counts.set(r.emoji, c); });
-    box.innerHTML = CHAT_REACTIONS.filter((e) => counts.has(e)).map((e) => { const c = counts.get(e);
-      return `<button type="button" class="chat-react${c.mine ? ' on' : ''}" data-emoji="${e}" aria-pressed="${c.mine}" aria-label="${e} ${c.n}">${e}<b>${c.n}</b></button>`; }).join('');
+    m.reactions.forEach((r) => { const c = counts.get(r.emoji) || { n: 0, mine: false, names: [] }; c.n++; if (r.uid === me.id) c.mine = true; else c.names.push(r.name || t('Someone')); counts.set(r.emoji, c); });
+    // Who reacted: "You", "You and Kenji", "You, Kenji and 3 others"
+    const who = (c) => { const n = c.mine ? [t('You'), ...c.names] : c.names;
+      if (n.length <= 1) return n[0] || ''; if (n.length <= 3) return t('{a} and {b}', { a: n.slice(0, -1).join(', '), b: n[n.length - 1] });
+      return t('{a} and {n} others', { a: n.slice(0, 2).join(', '), n: n.length - 2 }); };
+    const shown = CHAT_REACTIONS.filter((e) => counts.has(e));
+    box.innerHTML = shown.map((e) => { const c = counts.get(e), w = esc(who(c));
+      return `<button type="button" class="chat-react${c.mine ? ' on' : ''}" data-emoji="${e}" data-who="${w}" aria-pressed="${c.mine}" aria-label="${e} ${w}">${e}<b>${c.n}</b></button>`; }).join('');
     box.hidden = !counts.size;
+    $('.chat-who', li).innerHTML = shown.map((e) => `<span>${e} ${esc(who(counts.get(e)))}</span>`).join('');
   };
-  const setReact = ({ mid, uid, emoji, on }) => {
+  const setReact = ({ mid, uid, emoji, name, on }) => {
     const m = chat.msgs.get(mid); if (!m) return;
     const has = m.reactions.some((r) => r.uid === uid && r.emoji === emoji);
-    if (on && !has) m.reactions.push({ uid, emoji });
+    if (on && !has) m.reactions.push({ uid, emoji, name });
     if (!on && has) m.reactions = m.reactions.filter((r) => !(r.uid === uid && r.emoji === emoji));
     const stick = nearBottom(); drawReacts(mid); if (stick) list.scrollTop = list.scrollHeight;
   };
   const toggleReact = async (mid, emoji) => {
     const m = chat.msgs.get(mid); if (!m) return;
     const on = !m.reactions.some((r) => r.uid === me.id && r.emoji === emoji);
-    setReact({ mid, uid: me.id, emoji, on }); // show it right away; the live update confirms it
+    setReact({ mid, uid: me.id, emoji, name: me.displayName, on }); // show it right away; the live update confirms it
     try { await be.react(mid, emoji); }
     catch (ex) { setReact({ mid, uid: me.id, emoji, on: !on }); toast(t(/Rate Limited/i.test(ex.message) ? 'Rate Limited. Please try again later.' : ex.message), 'bad'); }
   };
@@ -789,8 +797,9 @@ function chatMount() {
     li.innerHTML = `${mine ? '' : avatar({ avatar: m.avatar, displayName: m.name || m.username, username: m.username || '?' }, 'xs')}
       <div class="chat-col">
         <div class="chat-bubble" tabindex="0" role="button" aria-label="${t('Message Actions')}">
-          <div class="chat-meta">${mine ? '' : `<b>${esc(m.name)}</b>`}<time>${esc(time(m.at))}</time></div>${m.reply ? '<button type="button" class="chat-quote"><b></b><span></span></button>' : ''}<p></p></div>
+          <div class="chat-meta"><b>${mine ? t('You') : esc(m.name)}</b><time>${esc(time(m.at))}</time></div>${m.reply ? '<button type="button" class="chat-quote"><b></b><span></span></button>' : ''}<p></p></div>
         <div class="chat-reacts" hidden></div>
+        <div class="chat-who"></div>
         <div class="chat-actions">${CHAT_REACTIONS.map((e) => `<button type="button" class="chat-pick" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('')}
           <button type="button" class="chat-reply-btn">${REPLY_ICON}<span>${t('Reply')}</span></button></div>
       </div>

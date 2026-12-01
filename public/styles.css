@@ -950,6 +950,16 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
 .chat-react { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line-2);
   background: var(--surface); color: var(--ink-2); font: inherit; font-size: .85rem; cursor: pointer; }
 .chat-react b { font: 700 .74rem var(--font-round); }
+.chat-react { position: relative; }
+@media (pointer: fine) {
+  .chat-react:hover::after { content: attr(data-who); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 2; width: max-content; max-width: 220px;
+    padding: 5px 9px; border-radius: 8px; background: var(--ink); color: var(--bg); font: 600 .75rem/1.3 var(--font-round); white-space: normal; pointer-events: none; }
+  .chat-msg.mine .chat-react:hover::after { left: auto; right: 0; transform: none; }
+  .chat-msg:not(.mine) .chat-react:hover::after { left: 0; transform: none; }
+}
+.chat-who { display: none; flex-direction: column; gap: 2px; font-size: .78rem; color: var(--muted); }
+.chat-msg.acting .chat-who:not(:empty) { display: flex; }
+.chat-msg.mine .chat-who { align-items: flex-end; text-align: right; }
 .chat-react.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .chat-actions { display: none; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); animation: chat-in .15s ease-out; }
 .chat-msg.acting .chat-actions { display: flex; }

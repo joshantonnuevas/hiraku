@@ -346,4 +346,6 @@ const JA = {
   'Reply': '返信', 'Cancel Reply': '返信をやめる', 'Replying to {name}': '{name} に返信', 'Yourself': '自分',
   'Message Actions': 'メッセージの操作', 'React or Reply': 'リアクション・返信', 'That message is no longer available.': 'そのメッセージはもうありません。',
   'Unknown reaction': '使えないリアクションです。',
+  'Someone': 'だれか', '{a} and {b}': '{a}、{b}', '{a} and {n} others': '{a} ほか{n}人',
+  'The leaderboard could not be loaded.': 'ランキングを読み込めませんでした。', 'Try Again': 'もう一度',
 };
