@@ -1117,7 +1117,7 @@ async function runWriting(sess) {
     if (!memory) { const nums = pad.appendChild(svgEl('g', { class: 'w-nums' })); st.n.forEach(([x, y], k) => { const tx = nums.appendChild(svgEl('text', { x, y })); tx.textContent = k + 1; }); }
     pad.appendChild(svgEl('g', { id: 'inkLayer' }));
     pad.appendChild(svgEl('circle', { id: 'startDot', r: 3.2, class: 'w-start' }));
-    $('#wDone').hidden = true; $('#wMsg').textContent = memory ? t('Write it from memory. Tap Hint if you get stuck.') : t('Start at the pink dot and follow the stroke order.');
+    $('#wDone').hidden = true; $('#wMsg').textContent = memory ? t('Write it from memory. Tap Hint if you get stuck.') : t('Start at the dot and follow the stroke order.');
     $('#wMsg').className = 'w-msg';
     $('#wNext').textContent = t('Skip →');
     $('#counter').textContent = `${i + 1} / ${chars.length}`;

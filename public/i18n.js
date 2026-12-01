@@ -324,7 +324,7 @@ const JA = {
   'Strokes': '画数',
   'Used In': '使われる言葉',
   'Write it from memory. Tap Hint if you get stuck.': '見ないで書いてみよう。困ったらヒントをタップ。',
-  'Start at the pink dot and follow the stroke order.': 'ピンクの点から、書き順通りに書こう。',
+  'Start at the dot and follow the stroke order.': '点から、書き順通りに書こう。',
   'Now you try. Start with stroke 1.': 'やってみよう。1画目から書こう。',
   'Perfect strokes!': '完璧な書き順!',
   'Done, with {n} retries.': 'できた!やり直し{n}回。',
