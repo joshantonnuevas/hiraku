@@ -343,4 +343,7 @@ const JA = {
   'Write a message': 'メッセージを入力', 'Send': '送信', 'No messages yet. Say hello!': 'まだメッセージはありません。あいさつしよう!',
   'Could not load the chat.': 'チャットを読み込めませんでした。', 'Message is empty.': 'メッセージが空です。',
   'Messages can be at most 300 characters.': 'メッセージは300文字までです。',
+  'Reply': '返信', 'Cancel Reply': '返信をやめる', 'Replying to {name}': '{name} に返信', 'Yourself': '自分',
+  'Message Actions': 'メッセージの操作', 'React or Reply': 'リアクション・返信', 'That message is no longer available.': 'そのメッセージはもうありません。',
+  'Unknown reaction': '使えないリアクションです。',
 };

@@ -65,10 +65,10 @@ select 'every action is rate limited: ' || f,
   left join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace
 union all
 select 'live chat: send only through send_chat, signed-in readers only',
-       case when to_regclass('public.chat_messages') is null or to_regprocedure('public.send_chat(text)') is null then 'FAIL: run 2026-12-01-live-chat.sql'
+       case when to_regclass('public.chat_messages') is null or coalesce(to_regprocedure('public.send_chat(text,bigint)'), to_regprocedure('public.send_chat(text)')) is null then 'FAIL: run 2026-12-01-live-chat.sql'
             when has_table_privilege('authenticated', 'public.chat_messages', 'insert') or has_table_privilege('authenticated', 'public.chat_messages', 'update')
               or has_table_privilege('authenticated', 'public.chat_messages', 'delete') or has_table_privilege('anon', 'public.chat_messages', 'select') then 'FAIL: chat table is writable from the browser'
-            when pg_get_functiondef('public.send_chat(text)'::regprocedure) not like '%rate_ok(%' then 'FAIL: chat is not rate limited'
+            when pg_get_functiondef(coalesce(to_regprocedure('public.send_chat(text,bigint)'), to_regprocedure('public.send_chat(text)'))) not like '%rate_ok(%' then 'FAIL: chat is not rate limited'
             else 'OK' end
 union all
 select 'live chat is pushed live (Realtime)',
@@ -77,9 +77,18 @@ select 'live chat is pushed live (Realtime)',
             else 'FAIL: run 2026-12-01-live-chat.sql' end
 union all
 select 'live chat keeps only the newest 50 messages',
-       case when pg_get_functiondef('public.send_chat(text)'::regprocedure) like '%limit 50%' then 'OK' else 'FAIL: run 2026-12-01-no-client-date.sql' end
+       case when pg_get_functiondef(coalesce(to_regprocedure('public.send_chat(text,bigint)'), to_regprocedure('public.send_chat(text)'))) like '%limit 50%' then 'OK' else 'FAIL: run 2026-12-01-no-client-date.sql' end
 union all
 select 'time zone is saved once, not writable from the browser',
        case when to_regprocedure('public.set_time_zone(text)') is null then 'FAIL: run 2026-12-01-no-client-date.sql'
             when has_column_privilege('authenticated', 'public.profiles', 'time_zone', 'update') then 'FAIL: time_zone is writable from the browser'
+            else 'OK' end
+union all
+select 'chat reactions and replies',
+       case when to_regclass('public.chat_reactions') is null or to_regprocedure('public.toggle_reaction(bigint,text)') is null
+              or to_regprocedure('public.send_chat(text,bigint)') is null then 'FAIL: run 2026-12-01-chat-reactions-replies.sql'
+            when to_regprocedure('public.send_chat(text)') is not null then 'FAIL: old send_chat(text) still exists'
+            when has_table_privilege('authenticated', 'public.chat_reactions', 'insert') or has_table_privilege('authenticated', 'public.chat_reactions', 'delete')
+              then 'FAIL: reactions are writable from the browser'
+            when pg_get_functiondef('public.toggle_reaction(bigint,text)'::regprocedure) not like '%rate_ok(%' then 'FAIL: reactions are not rate limited'
             else 'OK' end;

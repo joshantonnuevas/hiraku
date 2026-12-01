@@ -137,13 +137,26 @@ async function supabaseBackend(url, key) {
     async resetProgress(password) { await this.verifyPassword(password); await wrap(sb.rpc('reset_progress')); return me(); },
     // Live chat: the last 50 messages once, then new ones pushed over the Realtime WebSocket (no polling).
     async chatHistory() {
-      const rows = await wrap(sb.from('chat_messages').select('id,user_id,username,display_name,avatar_url,body,created_at').order('id', { ascending: false }).limit(50));
-      return rows.reverse().map(chatRow);
+      const cols = 'id,user_id,username,display_name,avatar_url,body,created_at';
+      const q = (c) => sb.from('chat_messages').select(c).order('id', { ascending: false }).limit(50);
+      let res = await q(cols + ',reply_to,reply_name,reply_body');
+      if (res.error) res = await q(cols); // replies not switched on yet
+      const rows = (await wrap(Promise.resolve(res))).reverse().map(chatRow);
+      if (rows.length) {
+        const { data } = await sb.from('chat_reactions').select('message_id,user_id,emoji').in('message_id', rows.map((r) => r.id));
+        const byId = new Map(rows.map((r) => [r.id, r]));
+        (data || []).forEach((x) => byId.get(x.message_id)?.reactions.push({ uid: x.user_id, emoji: x.emoji }));
+      }
+      return rows;
     },
-    sendChat(body) { return wrap(sb.rpc('send_chat', { p_body: body })); },
-    subscribeChat(userId, onMessage, onOnline) {
+    sendChat(body, replyTo) { return wrap(sb.rpc('send_chat', replyTo ? { p_body: body, p_reply_to: replyTo } : { p_body: body })); },
+    react(messageId, emoji) { return wrap(sb.rpc('toggle_reaction', { p_message: messageId, p_emoji: emoji })); },
+    subscribeChat(userId, onMessage, onOnline, onReact = () => {}) {
       const ch = sb.channel('hiraku-chat', { config: { presence: { key: userId } } });
+      const reaction = (r, on) => r?.message_id && onReact({ mid: r.message_id, uid: r.user_id, emoji: r.emoji, on });
       ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (p) => onMessage(chatRow(p.new)))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions' }, (p) => reaction(p.new, true))
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_reactions' }, (p) => reaction(p.old, false))
         .on('presence', { event: 'sync' }, () => onOnline(Object.keys(ch.presenceState()).length))
         .subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ online: true }).catch(() => {}); });
       return () => { sb.removeChannel(ch); };
@@ -158,7 +171,9 @@ async function supabaseBackend(url, key) {
 }
 
 // ================================================================ Demo (browser-only)
-const chatRow = (r) => ({ id: r.id, uid: r.user_id, username: r.username, name: r.display_name, avatar: r.avatar_url, body: r.body, at: Date.parse(r.created_at) || r.created_at });
+export const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎉'];
+const chatRow = (r) => ({ id: r.id, uid: r.user_id, username: r.username, name: r.display_name, avatar: r.avatar_url, body: r.body, at: Date.parse(r.created_at) || r.created_at,
+  reply: r.reply_to ? { id: r.reply_to, name: r.reply_name, body: r.reply_body } : null, reactions: [] });
 
 function demoBackend() {
   const KEY = 'hiraku-demo-db';
@@ -170,6 +185,7 @@ function demoBackend() {
   // Graded sessions, mirroring the server: same answer key, same timing rules, same scoring.
   const sessions = new Map(); let ANSWERS;
   let chatSent = []; const chatLocal = new Set(); const chatBus = typeof BroadcastChannel === 'function' ? new BroadcastChannel('hiraku-demo-chat') : null;
+  const chatEmit = (d) => { chatBus?.postMessage(d); chatLocal.forEach((f) => f(d)); };
   const mine = (sid) => { const s = sessions.get(sid); if (!s || s.user !== current(load()).id) fail('Invalid progress data'); return s; };
 
   return {
@@ -318,19 +334,31 @@ function demoBackend() {
     async deleteAccount(pw) { await this.verifyPassword(pw); const db = load(); delete db.users[db.current]; db.current = null; save(db); },
     // Demo chat: kept in this browser; other tabs get new messages live through a BroadcastChannel.
     async chatHistory() { try { return JSON.parse(localStorage.getItem('hiraku-demo-chat')) || []; } catch { return []; } },
-    async sendChat(body) {
+    async sendChat(body, replyTo) {
       const u = current(load()); const msg = String(body).replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '').replace(/\n{3,}/g, '\n\n').trim();
       if (!msg) fail('Message is empty.'); if (msg.length > 300) fail('Messages can be at most 300 characters.');
       const now = Date.now(); chatSent = chatSent.filter((x) => x > now - 60000); if (chatSent.length >= 10) fail('Rate limited'); chatSent.push(now);
       const list = await this.chatHistory();
-      const row = { id: now, uid: u.id, username: u.username, name: u.displayName, avatar: u.avatar, body: msg, at: now };
+      let reply = null;
+      if (replyTo) { const t = list.find((m) => m.id === replyTo); if (!t) fail('That message is no longer available.'); reply = { id: t.id, name: t.name, body: t.body.slice(0, 100) }; }
+      const row = { id: now, uid: u.id, username: u.username, name: u.displayName, avatar: u.avatar, body: msg, at: now, reply, reactions: [] };
       localStorage.setItem('hiraku-demo-chat', JSON.stringify([...list, row].slice(-50))); // same cap as the server
-      chatBus?.postMessage(row); chatLocal.forEach((f) => f(row));
+      chatEmit({ type: 'msg', row });
       return { id: row.id };
     },
-    subscribeChat(userId, onMessage, onOnline) {
-      chatLocal.add(onMessage); const onBus = (e) => onMessage(e.data); chatBus?.addEventListener('message', onBus); onOnline(1);
-      return () => { chatLocal.delete(onMessage); chatBus?.removeEventListener('message', onBus); };
+    async react(mid, emoji) {
+      const u = current(load()); if (!CHAT_REACTIONS.includes(emoji)) fail('Unknown reaction');
+      const list = await this.chatHistory(); const m = list.find((x) => x.id === mid); if (!m) fail('That message is no longer available.');
+      m.reactions ||= []; const i = m.reactions.findIndex((r) => r.uid === u.id && r.emoji === emoji);
+      if (i >= 0) m.reactions.splice(i, 1); else m.reactions.push({ uid: u.id, emoji });
+      localStorage.setItem('hiraku-demo-chat', JSON.stringify(list));
+      chatEmit({ type: 'react', r: { mid, uid: u.id, emoji, on: i < 0 } });
+      return { on: i < 0 };
+    },
+    subscribeChat(userId, onMessage, onOnline, onReact = () => {}) {
+      const h = (d) => (d?.type === 'react' ? onReact(d.r) : d?.type === 'msg' ? onMessage(d.row) : null);
+      chatLocal.add(h); const onBus = (e) => h(e.data); chatBus?.addEventListener('message', onBus); onOnline(1);
+      return () => { chatLocal.delete(h); chatBus?.removeEventListener('message', onBus); };
     },
   };
 }

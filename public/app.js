@@ -720,6 +720,9 @@ function chatShow(visible) {
   if (!chat) chatMount();
   chat.fab.hidden = chat.open; chat.el.hidden = !chat.open; document.body.classList.add('has-chat');
 }
+const REPLY_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>';
+const SMILE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>';
+const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎉'];
 function chatMount() {
   const fab = document.createElement('button');
   fab.className = 'chat-fab'; fab.type = 'button'; fab.innerHTML = `${CHAT_ICON}<span class="chat-badge" hidden></span>`;
@@ -728,31 +731,98 @@ function chatMount() {
   el.innerHTML = `<header class="chat-head"><div><h2>${t('Live Chat')}</h2><span class="chat-online"><i></i><b id="chatOnline">1</b> ${t('online')}</span></div>
       <button class="icon-btn" type="button" id="chatClose" aria-label="${t('Close Chat')}">${CLOSE_ICON}</button></header>
     <ol class="chat-list" id="chatList" aria-live="polite"><li class="chat-note">${t('Loading…')}</li></ol>
+    <div class="chat-replying" id="chatReplying" hidden><span>${REPLY_ICON}</span><div><b></b><small></small></div>
+      <button class="icon-btn" type="button" id="chatReplyCancel" aria-label="${t('Cancel Reply')}">${CLOSE_ICON}</button></div>
     <form class="chat-form" id="chatForm" autocomplete="off">
       <textarea id="chatInput" rows="1" maxlength="300" placeholder="${t('Write a message')}" aria-label="${t('Write a message')}"></textarea>
       <button class="btn primary" id="chatSend" aria-label="${t('Send')}">${SEND_ICON}</button>
     </form>`;
   document.body.append(el, fab);
-  chat = { el, fab, open: false, unread: 0, loaded: false, ids: new Set(), stop: () => {} };
+  chat = { el, fab, open: false, unread: 0, loaded: false, ids: new Set(), msgs: new Map(), replyTo: null, stop: () => {} };
   fab.setAttribute('aria-label', t('Open Live Chat'));
-  const list = $('#chatList', el), input = $('#chatInput', el), form = $('#chatForm', el);
+  const list = $('#chatList', el), input = $('#chatInput', el), form = $('#chatForm', el), replying = $('#chatReplying', el);
   const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 80;
   const time = (at) => new Date(at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+  const li$ = (id) => list.querySelector(`li[data-id="${Number(id)}"]`);
+  const bump = () => { chat.unread++; const b = $('.chat-badge', fab); b.hidden = false; b.textContent = chat.unread > 9 ? '9+' : chat.unread; };
+
+  // Reactions: one chip per emoji with its count; yours are highlighted. Tap a chip to add or take back yours.
+  const drawReacts = (id) => {
+    const m = chat.msgs.get(id), li = li$(id); if (!m || !li) return;
+    const box = $('.chat-reacts', li); const counts = new Map();
+    m.reactions.forEach((r) => { const c = counts.get(r.emoji) || { n: 0, mine: false }; c.n++; if (r.uid === me.id) c.mine = true; counts.set(r.emoji, c); });
+    box.innerHTML = CHAT_REACTIONS.filter((e) => counts.has(e)).map((e) => { const c = counts.get(e);
+      return `<button type="button" class="chat-react${c.mine ? ' on' : ''}" data-emoji="${e}" aria-pressed="${c.mine}" aria-label="${e} ${c.n}">${e}<b>${c.n}</b></button>`; }).join('');
+    box.hidden = !counts.size;
+  };
+  const setReact = ({ mid, uid, emoji, on }) => {
+    const m = chat.msgs.get(mid); if (!m) return;
+    const has = m.reactions.some((r) => r.uid === uid && r.emoji === emoji);
+    if (on && !has) m.reactions.push({ uid, emoji });
+    if (!on && has) m.reactions = m.reactions.filter((r) => !(r.uid === uid && r.emoji === emoji));
+    const stick = nearBottom(); drawReacts(mid); if (stick) list.scrollTop = list.scrollHeight;
+  };
+  const toggleReact = async (mid, emoji) => {
+    const m = chat.msgs.get(mid); if (!m) return;
+    const on = !m.reactions.some((r) => r.uid === me.id && r.emoji === emoji);
+    setReact({ mid, uid: me.id, emoji, on }); // show it right away; the live update confirms it
+    try { await be.react(mid, emoji); }
+    catch (ex) { setReact({ mid, uid: me.id, emoji, on: !on }); toast(t(/Rate Limited/i.test(ex.message) ? 'Rate Limited. Please try again later.' : ex.message), 'bad'); }
+  };
+
+  // Tap (or click) a message to open its actions: the six reactions and Reply. Tap again or elsewhere to close.
+  const closeActions = () => { $$('.chat-msg.acting', list).forEach((x) => x.classList.remove('acting')); };
+  const openActions = (li) => { const was = li.classList.contains('acting'); closeActions(); if (!was) { li.classList.add('acting'); if (li === list.lastElementChild) list.scrollTop = list.scrollHeight; } };
+  const startReply = (id) => {
+    const m = chat.msgs.get(id); if (!m) return;
+    chat.replyTo = id; replying.hidden = false;
+    $('b', replying).textContent = t('Replying to {name}', { name: m.uid === me.id ? t('Yourself') : m.name });
+    $('small', replying).textContent = m.body;
+    closeActions(); input.focus();
+  };
+  const stopReply = () => { chat.replyTo = null; replying.hidden = true; };
+  $('#chatReplyCancel', el).onclick = () => { stopReply(); input.focus(); };
+
   const row = (m) => {
     const mine = m.uid === me.id;
-    const li = document.createElement('li'); li.className = 'chat-msg' + (mine ? ' mine' : '');
+    const li = document.createElement('li'); li.className = 'chat-msg' + (mine ? ' mine' : ''); li.dataset.id = m.id;
     li.innerHTML = `${mine ? '' : avatar({ avatar: m.avatar, displayName: m.name || m.username, username: m.username || '?' }, 'xs')}
-      <div class="chat-bubble"><div class="chat-meta">${mine ? '' : `<b>${esc(m.name)}</b>`}<time>${esc(time(m.at))}</time></div><p></p></div>`;
+      <div class="chat-col">
+        <div class="chat-bubble" tabindex="0" role="button" aria-label="${t('Message Actions')}">
+          <div class="chat-meta">${mine ? '' : `<b>${esc(m.name)}</b>`}<time>${esc(time(m.at))}</time></div>${m.reply ? '<button type="button" class="chat-quote"><b></b><span></span></button>' : ''}<p></p></div>
+        <div class="chat-reacts" hidden></div>
+        <div class="chat-actions">${CHAT_REACTIONS.map((e) => `<button type="button" class="chat-pick" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('')}
+          <button type="button" class="chat-reply-btn">${REPLY_ICON}<span>${t('Reply')}</span></button></div>
+      </div>
+      <button type="button" class="chat-more" aria-label="${t('React or Reply')}" tabindex="-1">${SMILE_ICON}</button>`;
     $('p', li).textContent = m.body; // plain text only, never HTML
+    if (m.reply) { $('.chat-quote b', li).textContent = m.reply.name || ''; $('.chat-quote span', li).textContent = m.reply.body || ''; }
     return li;
   };
+  list.addEventListener('click', (e) => {
+    const li = e.target.closest('.chat-msg'); if (!li) return;
+    const id = Number(li.dataset.id), btn = e.target.closest('button');
+    if (btn?.matches('.chat-react, .chat-pick')) { toggleReact(id, btn.dataset.emoji); closeActions(); return; }
+    if (btn?.matches('.chat-reply-btn')) { startReply(id); return; }
+    if (btn?.matches('.chat-quote')) {
+      const target = li$(chat.msgs.get(id)?.reply?.id);
+      if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash'); }
+      else toast(t('That message is no longer available.'));
+      return;
+    }
+    if (btn?.matches('.chat-more') || e.target.closest('.chat-bubble')) openActions(li);
+  });
+  list.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.chat-bubble')) { e.preventDefault(); openActions(e.target.closest('.chat-msg')); } });
+  el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.chat-msg.acting')) closeActions(); });
+
   const add = (m, live) => {
     if (chat.ids.has(m.id)) return; chat.ids.add(m.id);
+    m = { ...m, reactions: [...(m.reactions || [])] }; chat.msgs.set(m.id, m);
     const stick = !live || nearBottom() || m.uid === me.id;
-    $('.chat-note', list)?.remove(); list.append(row(m));
-    while (list.children.length > 200) list.firstElementChild.remove();
+    $('.chat-note', list)?.remove(); list.append(row(m)); drawReacts(m.id);
+    while (list.children.length > 200) { chat.msgs.delete(Number(list.firstElementChild.dataset.id)); list.firstElementChild.remove(); }
     if (stick) list.scrollTop = list.scrollHeight;
-    if (live && !chat.open && m.uid !== me.id) { chat.unread++; const b = $('.chat-badge', fab); b.hidden = false; b.textContent = chat.unread > 9 ? '9+' : chat.unread; }
+    if (live && !chat.open && m.uid !== me.id) bump();
   };
   const load = async () => {
     if (chat.loaded) return; chat.loaded = true;
@@ -762,14 +832,21 @@ function chatMount() {
       rows.forEach((m) => add(m, false));
     } catch (e) { chat.loaded = false; list.innerHTML = `<li class="chat-note">${t(/Rate Limited/i.test(e.message) ? 'Rate Limited. Please try again later.' : 'Could not load the chat.')}</li>`; }
   };
-  chat.stop = be.subscribeChat(me.id, (m) => { if (chat.loaded) add(m, true); else if (m.uid !== me.id && !chat.open) { chat.unread++; const b = $('.chat-badge', fab); b.hidden = false; b.textContent = chat.unread > 9 ? '9+' : chat.unread; } }, (n) => { $('#chatOnline', el).textContent = n; });
+  chat.stop = be.subscribeChat(me.id,
+    (m) => { if (chat.loaded) add(m, true); else if (m.uid !== me.id && !chat.open) bump(); },
+    (n) => { $('#chatOnline', el).textContent = n; },
+    (r) => { if (chat.loaded) setReact(r); });
   const setOpen = (v) => {
     chat.open = v; el.hidden = !v; fab.hidden = v; document.body.classList.toggle('chat-open', v);
     if (v) { chat.unread = 0; $('.chat-badge', fab).hidden = true; load().then(() => { list.scrollTop = list.scrollHeight; }); if (matchMedia('(pointer: fine)').matches) input.focus(); }
+    else closeActions();
   };
   fab.onclick = () => setOpen(true);
   $('#chatClose', el).onclick = () => setOpen(false);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if ($('.chat-msg.acting', list)) closeActions(); else if (chat.replyTo) stopReply(); else setOpen(false);
+  });
   const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; };
   input.addEventListener('input', grow);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
@@ -777,7 +854,7 @@ function chatMount() {
     e.preventDefault();
     const body = input.value.trim(); if (!body) return;
     const btn = $('#chatSend', el); btn.disabled = true;
-    try { await be.sendChat(body); input.value = ''; grow(); }
+    try { await be.sendChat(body, chat.replyTo); input.value = ''; grow(); stopReply(); }
     catch (ex) { toast(t(/Rate Limited/i.test(ex.message) ? 'Rate Limited. Please try again later.' : ex.message), 'bad'); }
     finally { btn.disabled = false; input.focus(); }
   };
