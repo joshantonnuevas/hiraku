@@ -10,8 +10,6 @@ Flashcards, reading challenges, writing practice and daily streaks, in English a
 
 [**Open Hiraku →**](https://hiraku-nu.vercel.app)
 
-<br>
-
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
@@ -21,13 +19,6 @@ Flashcards, reading challenges, writing practice and daily streaks, in English a
 ![License: MIT](https://img.shields.io/badge/License-MIT-bf3a22?style=flat-square)
 
 </div>
-
-<br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/home-dark.png">
-  <img src="docs/home-light.png" alt="Hiraku home page with the daily goal ring, streak, flashcard setup and word of the day">
-</picture>
 
 ## Features
 
@@ -42,21 +33,6 @@ Flashcards, reading challenges, writing practice and daily streaks, in English a
 | **Profile** | Streak calendar, mastery charts, achievements and stats. |
 | **Themes** | Five color themes (Classic, Sakura, Shu, Ai, Matcha), each in light and dark. |
 | **Bilingual** | Every screen in English and 日本語. |
-
-<p align="center">
-  <img src="docs/phone.png" alt="Hiraku on a phone: home, writing practice, live chat and profile">
-</p>
-
-### Color themes
-
-<p align="center">
-  <img src="docs/themes.png" alt="The five color themes: Classic, Sakura, Shu, Ai and Matcha">
-</p>
-
-<p align="center">
-  <img src="docs/welcome.gif" alt="The welcome animation after signing in" width="616">
-  <br><sub>ようこそ for a new account, おかえり for a returning one.</sub>
-</p>
 
 ## Fair play
 
@@ -78,7 +54,6 @@ Plain HTML, CSS and JavaScript with no framework or build step for the app itsel
 public/      the site: index.html, app.js, backend.js, styles.css, i18n.js, kana and kanji data
 supabase/    schema.sql (the full database), migrations/ and verify.sql
 scripts/     local dev server, config build, item and stroke-data generators
-docs/        README images
 ```
 
 ## Run it yourself
