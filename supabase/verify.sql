@@ -111,4 +111,10 @@ union all
 select 'Classic is the default color theme',
        case when (select column_default from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'palette') is null
              and (select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'palette') = 'YES'
-            then 'OK' else 'FAIL: run 2026-12-01-classic-default.sql' end;
+            then 'OK' else 'FAIL: run 2026-12-01-classic-default.sql' end
+union all
+select 'first sign-in says Welcome, later ones Welcome back',
+       case when to_regprocedure('public.first_login()') is not null
+             and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'welcomed')
+             and not has_column_privilege('authenticated', 'public.profiles', 'welcomed', 'update') then 'OK'
+            else 'FAIL: run 2026-12-01-first-login.sql' end;

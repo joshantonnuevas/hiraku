@@ -468,16 +468,44 @@ function renderAuth(mode) {
       else {
         const r = await be.signUp(body);
         if (r.needsConfirmation) {
-          try { me = await be.signIn(body); toast(t('ようこそ, {name}! Your journey starts now.', { name: me.displayName }), 'good'); return go('#/home'); } catch {}
+          try { me = await be.signIn(body); welcomeIntro(me.displayName, await be.firstLogin().catch(() => true)); return go('#/home'); } catch {}
           form.innerHTML = `<h1>${t('📬 Check Your Email')}</h1><p>${t('We sent a confirmation link to {email}. Click it, then come back and log in.', { email: `<strong>${esc(body.email)}</strong>` })}</p><a class="btn primary block lg" href="#/login">${t('Go to Log In')}</a>`;
           return;
         }
         me = r.user;
-        toast(t('ようこそ, {name}! Your journey starts now.', { name: me.displayName }), 'good');
       }
+      // The account decides: its very first sign-in says ようこそ, every later one おかえり.
+      welcomeIntro(me.displayName, await be.firstLogin().catch(() => !login));
       go('#/home');
     } catch (ex) { err.textContent = t(ex.message); btn.disabled = false; }
   };
+}
+
+// ---------------------------------------------------------------- welcome after signing in
+// Only after a real sign-in or sign-up (never on reloads). About 1.5s, in the current theme's colors:
+// the fox appears, a 開 hanko seal stamps down with a few petals, おかえり is brushed in, then it lifts away.
+// Tap anywhere to skip. With reduced motion it is a plain toast instead.
+function welcomeIntro(name, fresh) {
+  const jp = fresh ? 'ようこそ' : 'おかえり';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { toast(t(fresh ? 'Welcome, {name}!' : 'Welcome back, {name}!', { name }), 'good'); return; }
+  $('.welcome')?.remove();
+  const el = document.createElement('div');
+  el.className = 'welcome'; el.setAttribute('role', 'status');
+  const petals = Array.from({ length: 9 }, (_, i) => `<i style="--a:${(i * 40 + Math.random() * 20).toFixed(0)}deg;--d:${(46 + Math.random() * 34).toFixed(0)}px;--s:${(0.9 + Math.random() * 0.6).toFixed(2)}"></i>`).join('');
+  el.innerHTML = `<div class="wl-inner">
+      <div class="wl-mark"><img src="/logo.svg" alt="" width="92" height="92"><span class="wl-seal" lang="ja" aria-hidden="true">開</span><div class="petals wl-petals" aria-hidden="true">${petals}</div></div>
+      <p class="wl-jp" lang="ja">${jp}</p>
+      <p class="wl-en"></p>
+    </div>`;
+  // "Welcome back, <b>Name</b>!" with the name set as text, never HTML
+  const line = $('.wl-en', el), [before, after] = (fresh ? t('Welcome, {name}!', { name: '\u0000' }) : t('Welcome back, {name}!', { name: '\u0000' })).split('\u0000');
+  const b = document.createElement('b'); b.textContent = name || '';
+  line.append(before, b, after || '');
+  document.body.append(el);
+  let done = false;
+  const leave = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 420); };
+  const timer = setTimeout(leave, 1350);
+  el.addEventListener('pointerdown', () => { clearTimeout(timer); leave(); });
 }
 
 // ---------------------------------------------------------------- home

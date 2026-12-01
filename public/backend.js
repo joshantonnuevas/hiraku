@@ -136,6 +136,8 @@ async function supabaseBackend(url, key) {
       return { user: await me(), xpGain: r.xp_gain, newBest: r.new_best, score: r.score, correct: r.correct, total: r.total, bestCombo: r.best_combo };
     },
     async resetProgress(password) { await this.verifyPassword(password); await wrap(sb.rpc('reset_progress')); return me(); },
+    // true only the first time this account signs in (the server remembers it).
+    async firstLogin() { const r = await wrap(sb.rpc('first_login')); return !!r?.first; },
     // Live chat: the last 50 messages once, then new ones pushed over the Realtime WebSocket (no polling).
     async chatHistory() {
       const cols = 'id,user_id,username,display_name,avatar_url,body,created_at';
@@ -337,6 +339,7 @@ function demoBackend() {
       Object.assign(u, { xp: 0, stats: blankStats(), activity: {}, kanaStats: {}, best: {}, history: [] }); save(db); return view(u);
     },
     async deleteAccount(pw) { await this.verifyPassword(pw); const db = load(); delete db.users[db.current]; db.current = null; save(db); },
+    async firstLogin() { const db = load(); const u = current(db); const first = !u.welcomed; u.welcomed = true; save(db); return first; },
     // Demo chat: kept in this browser; other tabs get new messages live through a BroadcastChannel.
     async chatHistory() { try { return JSON.parse(localStorage.getItem('hiraku-demo-chat')) || []; } catch { return []; } },
     async sendChat(body, replyTo) {

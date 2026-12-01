@@ -349,4 +349,5 @@ const JA = {
   'Someone': 'だれか', '{a} and {b}': '{a}、{b}', '{a} and {n} others': '{a} ほか{n}人',
   'The leaderboard could not be loaded.': 'ランキングを読み込めませんでした。', 'Try Again': 'もう一度',
   'Color Theme': 'カラーテーマ', 'Pick the colors for buttons, links and highlights. It is saved to your account.': 'ボタンやリンク、強調の色を選べます。アカウントに保存されます。',
+  'Welcome back, {name}!': 'おかえりなさい、{name}さん!', 'Welcome, {name}!': 'ようこそ、{name}さん!',
 };
