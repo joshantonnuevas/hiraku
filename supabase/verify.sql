@@ -31,7 +31,7 @@ select 'the server deals the cards (no client-chosen items)',
             then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end
 union all
 select 'daily XP cap in place',
-       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%1000 - xp_24h%' then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end
+       case when pg_get_functiondef(coalesce(to_regprocedure('public.finish_session(uuid)'), to_regprocedure('public.finish_session(uuid,date)'))) like '%1000 - xp_24h%' then 'OK' else 'FAIL: run 2026-11-30-server-deals.sql' end
 union all
 select 'leaderboard ready (signed-in players only)',
        case when to_regprocedure('public.leaderboard(text)') is null then 'FAIL: run 2026-11-30-leaderboard.sql'
@@ -39,13 +39,14 @@ select 'leaderboard ready (signed-in players only)',
             else 'OK' end
 union all
 select 'flashcards give no XP (challenges only)',
-       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%when p_mode = ''challenge'' then v_ok * 3%' then 'OK' else 'FAIL: run 2026-11-30-flashcards-no-xp.sql' end
+       case when pg_get_functiondef(coalesce(to_regprocedure('public.finish_session(uuid)'), to_regprocedure('public.finish_session(uuid,date)'))) like '%when p_mode = ''challenge'' then v_ok * 3%' then 'OK' else 'FAIL: run 2026-11-30-flashcards-no-xp.sql' end
 union all
 select 'server decides study dates and answer times',
-       case when to_regprocedure('public.study_day(uuid,date)') is null
-              or pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) not like '%public.study_day(uid, p_day)%'
+       case when to_regprocedure('public.finish_session(uuid,date)') is not null
+              or to_regprocedure('public.finish_session(uuid)') is null
+              or pg_get_functiondef('public.finish_session(uuid)'::regprocedure) not like '%s.started_at at time zone tz%'
               or pg_get_functiondef('public.submit_answer(uuid,int,text,int)'::regprocedure) like '%greatest(coalesce(p_ms%'
-            then 'FAIL: run 2026-12-01-server-time.sql' else 'OK' end
+            then 'FAIL: run 2026-12-01-server-time.sql and 2026-12-01-no-client-date.sql' else 'OK' end
 union all
 select 'one new round per minute',
        case when pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) similar to '%(before starting a new round|Rate limited)%' then 'OK' else 'FAIL: run 2026-12-01-one-session-per-minute.sql' end
@@ -73,4 +74,12 @@ union all
 select 'live chat is pushed live (Realtime)',
        case when not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then 'OK (no Realtime here; skipped)'
             when exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'chat_messages') then 'OK'
-            else 'FAIL: run 2026-12-01-live-chat.sql' end;
+            else 'FAIL: run 2026-12-01-live-chat.sql' end
+union all
+select 'live chat keeps only the newest 50 messages',
+       case when pg_get_functiondef('public.send_chat(text)'::regprocedure) like '%limit 50%' then 'OK' else 'FAIL: run 2026-12-01-no-client-date.sql' end
+union all
+select 'time zone is saved once, not writable from the browser',
+       case when to_regprocedure('public.set_time_zone(text)') is null then 'FAIL: run 2026-12-01-no-client-date.sql'
+            when has_column_privilege('authenticated', 'public.profiles', 'time_zone', 'update') then 'FAIL: time_zone is writable from the browser'
+            else 'OK' end;

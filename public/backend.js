@@ -51,6 +51,8 @@ async function supabaseBackend(url, key) {
       wrap(sb.from('study_sessions').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(30)),
     ]);
     if (!profile) return null;
+    // Save the player's time zone once (the server never lets it change afterwards).
+    if (!profile.time_zone) { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) sb.rpc('set_time_zone', { p_tz: tz }).then(() => {}, () => {}); } catch {} }
     return {
       id: uid, email: session.user.email, username: profile.username, displayName: profile.display_name, bio: profile.bio,
       avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, createdAt: Date.parse(profile.created_at), xp: profile.xp,
@@ -124,8 +126,12 @@ async function supabaseBackend(url, key) {
     startSession(p) { return wrap(sb.rpc('start_session', { p_kind: p.kind, p_mode: p.mode, p_challenge_id: p.challengeId || null, p_options: p.options || {} })); },
     answer(sid, index, text, ms) { return wrap(sb.rpc('submit_answer', { p_session: sid, p_index: index, p_answer: text, p_ms: ms })); },
     async hint(sid) { await wrap(sb.rpc('session_hint', { p_session: sid })); },
-    async finishSession(sid, day) {
-      const r = await wrap(sb.rpc('finish_session', { p_session: sid, p_day: day }));
+    // No date is sent: the server takes the day from when the round started, in the player's saved time zone.
+    async finishSession(sid) {
+      let res = await sb.rpc('finish_session', { p_session: sid });
+      // Until 2026-12-01-no-client-date.sql is run the old function still wants a date; the server clamps it anyway.
+      if (res.error?.code === 'PGRST202') { const d = new Date(); res = await sb.rpc('finish_session', { p_session: sid, p_day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }); }
+      const r = await wrap(Promise.resolve(res));
       return { user: await me(), xpGain: r.xp_gain, newBest: r.new_best, score: r.score, correct: r.correct, total: r.total, bestCombo: r.best_combo };
     },
     async resetProgress(password) { await this.verifyPassword(password); await wrap(sb.rpc('reset_progress')); return me(); },
@@ -283,8 +289,8 @@ function demoBackend() {
       return { ok, pts, score: s.score, combo: s.combo, counted };
     },
     async hint(sid) { const s = mine(sid); if (!s.finished && s.kind === 'challenge' && s.challengeId !== 'sprint') s.hints = Math.min(s.hints + 1, 10); },
-    async finishSession(sid, day) {
-      const ses = mine(sid); if (ses.finished) fail('Invalid progress data'); ses.finished = true;
+    async finishSession(sid) {
+      const ses = mine(sid); const sd = new Date(ses.startedAt); const day = `${sd.getFullYear()}-${String(sd.getMonth() + 1).padStart(2, '0')}-${String(sd.getDate()).padStart(2, '0')}`; if (ses.finished) fail('Invalid progress data'); ses.finished = true;
       const total = ses.answered;
       if (!total) return { user: await this.me(), xpGain: 0, newBest: false, score: 0, correct: 0, total: 0, bestCombo: 0 };
       const db = load(); const u = current(db); const s = { ...blankStats(), ...u.stats };
@@ -318,7 +324,7 @@ function demoBackend() {
       const now = Date.now(); chatSent = chatSent.filter((x) => x > now - 60000); if (chatSent.length >= 10) fail('Rate limited'); chatSent.push(now);
       const list = await this.chatHistory();
       const row = { id: now, uid: u.id, username: u.username, name: u.displayName, avatar: u.avatar, body: msg, at: now };
-      localStorage.setItem('hiraku-demo-chat', JSON.stringify([...list, row].slice(-50)));
+      localStorage.setItem('hiraku-demo-chat', JSON.stringify([...list, row].slice(-50))); // same cap as the server
       chatBus?.postMessage(row); chatLocal.forEach((f) => f(row));
       return { id: row.id };
     },

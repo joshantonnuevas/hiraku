@@ -1136,7 +1136,7 @@ async function startRun(kind, mode, challengeId, options) {
     sid, items: r.items, mode: r.mode, label: r.label,
     answer: (index, text, ms = 0) => send(() => be.answer(sid, index, text, Math.round(ms))),
     hint: () => send(() => be.hint(sid)),
-    async finish() { await chain; return be.finishSession(sid, dateKey()); },
+    async finish() { await chain; return be.finishSession(sid); },
   };
 }
 // "Could not find the function" means this page is older than the database: load the new version once instead of showing the error.
