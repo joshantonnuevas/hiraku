@@ -48,8 +48,9 @@ select 'server decides study dates and answer times',
               or pg_get_functiondef('public.submit_answer(uuid,int,text,int)'::regprocedure) like '%greatest(coalesce(p_ms%'
             then 'FAIL: run 2026-12-01-server-time.sql and 2026-12-01-no-client-date.sql' else 'OK' end
 union all
-select 'one new round per minute',
-       case when pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) similar to '%(before starting a new round|Rate limited)%' then 'OK' else 'FAIL: run 2026-12-01-one-session-per-minute.sql' end
+select 'up to 3 new rounds per minute, gentle lockout',
+       case when pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) like '%rate_ok(uid, ''start'', 3)%'
+             and pg_get_functiondef('public.rate_ok(uuid,text,int)'::regprocedure) like '%10 seconds%' then 'OK' else 'FAIL: run 2026-12-01-gentler-rate-limit.sql' end
 union all
 select 'rate limit with growing lockout',
        case when to_regclass('public.rate_limits') is null
