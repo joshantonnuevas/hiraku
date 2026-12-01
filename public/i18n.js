@@ -339,4 +339,8 @@ const JA = {
   'Done, with {n} retry.': 'できた!やり直し{n}回。', 'Skipped': 'スキップ',
   'Please wait {n} second before starting a new round.': '次のラウンドまで{n}秒お待ちください。', 'Please wait {n} seconds before starting a new round.': '次のラウンドまで{n}秒お待ちください。',
   'Rate Limited. Please try again later.': 'レート制限中です。しばらくしてからもう一度お試しください。',
+  'Live Chat': 'ライブチャット', 'online': '人がオンライン', 'Close Chat': 'チャットを閉じる', 'Open Live Chat': 'ライブチャットを開く',
+  'Write a message': 'メッセージを入力', 'Send': '送信', 'No messages yet. Say hello!': 'まだメッセージはありません。あいさつしよう!',
+  'Could not load the chat.': 'チャットを読み込めませんでした。', 'Message is empty.': 'メッセージが空です。',
+  'Messages can be at most 300 characters.': 'メッセージは300文字までです。',
 };

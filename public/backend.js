@@ -129,6 +129,19 @@ async function supabaseBackend(url, key) {
       return { user: await me(), xpGain: r.xp_gain, newBest: r.new_best, score: r.score, correct: r.correct, total: r.total, bestCombo: r.best_combo };
     },
     async resetProgress(password) { await this.verifyPassword(password); await wrap(sb.rpc('reset_progress')); return me(); },
+    // Live chat: the last 50 messages once, then new ones pushed over the Realtime WebSocket (no polling).
+    async chatHistory() {
+      const rows = await wrap(sb.from('chat_messages').select('id,user_id,username,display_name,avatar_url,body,created_at').order('id', { ascending: false }).limit(50));
+      return rows.reverse().map(chatRow);
+    },
+    sendChat(body) { return wrap(sb.rpc('send_chat', { p_body: body })); },
+    subscribeChat(userId, onMessage, onOnline) {
+      const ch = sb.channel('hiraku-chat', { config: { presence: { key: userId } } });
+      ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (p) => onMessage(chatRow(p.new)))
+        .on('presence', { event: 'sync' }, () => onOnline(Object.keys(ch.presenceState()).length))
+        .subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ online: true }).catch(() => {}); });
+      return () => { sb.removeChannel(ch); };
+    },
     async deleteAccount(password) {
       await this.verifyPassword(password);
       await this.removeAvatar().catch(() => {});
@@ -139,6 +152,8 @@ async function supabaseBackend(url, key) {
 }
 
 // ================================================================ Demo (browser-only)
+const chatRow = (r) => ({ id: r.id, uid: r.user_id, username: r.username, name: r.display_name, avatar: r.avatar_url, body: r.body, at: Date.parse(r.created_at) || r.created_at });
+
 function demoBackend() {
   const KEY = 'hiraku-demo-db';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { users: {}, current: null }; } catch { return { users: {}, current: null }; } };
@@ -148,6 +163,7 @@ function demoBackend() {
   const current = (db) => db.users[db.current] || fail('Please log in again.');
   // Graded sessions, mirroring the server: same answer key, same timing rules, same scoring.
   const sessions = new Map(); let ANSWERS;
+  let chatSent = []; const chatLocal = new Set(); const chatBus = typeof BroadcastChannel === 'function' ? new BroadcastChannel('hiraku-demo-chat') : null;
   const mine = (sid) => { const s = sessions.get(sid); if (!s || s.user !== current(load()).id) fail('Invalid progress data'); return s; };
 
   return {
@@ -294,6 +310,22 @@ function demoBackend() {
       Object.assign(u, { xp: 0, stats: blankStats(), activity: {}, kanaStats: {}, best: {}, history: [] }); save(db); return view(u);
     },
     async deleteAccount(pw) { await this.verifyPassword(pw); const db = load(); delete db.users[db.current]; db.current = null; save(db); },
+    // Demo chat: kept in this browser; other tabs get new messages live through a BroadcastChannel.
+    async chatHistory() { try { return JSON.parse(localStorage.getItem('hiraku-demo-chat')) || []; } catch { return []; } },
+    async sendChat(body) {
+      const u = current(load()); const msg = String(body).replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+      if (!msg) fail('Message is empty.'); if (msg.length > 300) fail('Messages can be at most 300 characters.');
+      const now = Date.now(); chatSent = chatSent.filter((x) => x > now - 60000); if (chatSent.length >= 10) fail('Rate limited'); chatSent.push(now);
+      const list = await this.chatHistory();
+      const row = { id: now, uid: u.id, username: u.username, name: u.displayName, avatar: u.avatar, body: msg, at: now };
+      localStorage.setItem('hiraku-demo-chat', JSON.stringify([...list, row].slice(-50)));
+      chatBus?.postMessage(row); chatLocal.forEach((f) => f(row));
+      return { id: row.id };
+    },
+    subscribeChat(userId, onMessage, onOnline) {
+      chatLocal.add(onMessage); const onBus = (e) => onMessage(e.data); chatBus?.addEventListener('message', onBus); onOnline(1);
+      return () => { chatLocal.delete(onMessage); chatBus?.removeEventListener('message', onBus); };
+    },
   };
 }
 

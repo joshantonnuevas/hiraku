@@ -61,4 +61,16 @@ select 'every action is rate limited: ' || f,
             when pg_get_functiondef(p.oid) not like '%rate_ok(%' then 'FAIL: run 2026-12-01-rate-limit-everything.sql'
             else 'OK' end
   from unnest(array['start_session', 'submit_answer', 'session_hint', 'finish_session', 'leaderboard', 'reset_progress', 'delete_account']) as f
-  left join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace;
+  left join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace
+union all
+select 'live chat: send only through send_chat, signed-in readers only',
+       case when to_regclass('public.chat_messages') is null or to_regprocedure('public.send_chat(text)') is null then 'FAIL: run 2026-12-01-live-chat.sql'
+            when has_table_privilege('authenticated', 'public.chat_messages', 'insert') or has_table_privilege('authenticated', 'public.chat_messages', 'update')
+              or has_table_privilege('authenticated', 'public.chat_messages', 'delete') or has_table_privilege('anon', 'public.chat_messages', 'select') then 'FAIL: chat table is writable from the browser'
+            when pg_get_functiondef('public.send_chat(text)'::regprocedure) not like '%rate_ok(%' then 'FAIL: chat is not rate limited'
+            else 'OK' end
+union all
+select 'live chat is pushed live (Realtime)',
+       case when not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then 'OK (no Realtime here; skipped)'
+            when exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'chat_messages') then 'OK'
+            else 'FAIL: run 2026-12-01-live-chat.sql' end;

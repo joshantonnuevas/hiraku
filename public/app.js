@@ -276,6 +276,7 @@ async function render() {
   if (cleanup) { cleanup(); cleanup = null; }
   tip.classList.remove('show');
   const [route = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
+  chatShow(!!me && ['', 'home', 'profile'].includes(route));
   if (!me && route !== 'register') return renderAuth('login');
   if (!me) return renderAuth('register');
   if (route === 'login' || route === 'register') return go('#/home');
@@ -707,6 +708,79 @@ function newDeckSession() {
   const extras = [config.dakuten && 'Dakuten', config.handakuten && 'Handakuten', config.yoon && 'Combinations'].filter(Boolean).map((x) => t(x));
   return { type: 'cards', source: 'kana', options: { script: config.script, dakuten: !!config.dakuten, handakuten: !!config.handakuten, yoon: !!config.yoon, count: String(config.count) },
     size: Math.min(deck.length, config.count), timer: config.timer, mode: config.mode, label: names[config.script] + (extras.length ? ` + ${extras.join(t(', '))}` : '') };
+}
+
+// ---------------------------------------------------------------- live chat
+// History is read once; after that new messages arrive over the Realtime WebSocket. Nothing polls.
+const CHAT_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/></svg>';
+const SEND_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-7-8-1Z"/></svg>';
+let chat = null; // { el, fab, stop, open, unread, loaded, ids }
+function chatShow(visible) {
+  if (!visible) { if (chat) { chat.fab.hidden = true; chat.el.hidden = true; document.body.classList.remove('has-chat'); } if (!me && chat) { chat.stop(); chat.fab.remove(); chat.el.remove(); chat = null; } return; }
+  if (!chat) chatMount();
+  chat.fab.hidden = chat.open; chat.el.hidden = !chat.open; document.body.classList.add('has-chat');
+}
+function chatMount() {
+  const fab = document.createElement('button');
+  fab.className = 'chat-fab'; fab.type = 'button'; fab.innerHTML = `${CHAT_ICON}<span class="chat-badge" hidden></span>`;
+  const el = document.createElement('section');
+  el.className = 'chat'; el.hidden = true; el.setAttribute('aria-label', t('Live Chat'));
+  el.innerHTML = `<header class="chat-head"><div><h2>${t('Live Chat')}</h2><span class="chat-online"><i></i><b id="chatOnline">1</b> ${t('online')}</span></div>
+      <button class="icon-btn" type="button" id="chatClose" aria-label="${t('Close Chat')}">${CLOSE_ICON}</button></header>
+    <ol class="chat-list" id="chatList" aria-live="polite"><li class="chat-note">${t('Loading…')}</li></ol>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <textarea id="chatInput" rows="1" maxlength="300" placeholder="${t('Write a message')}" aria-label="${t('Write a message')}"></textarea>
+      <button class="btn primary" id="chatSend" aria-label="${t('Send')}">${SEND_ICON}</button>
+    </form>`;
+  document.body.append(el, fab);
+  chat = { el, fab, open: false, unread: 0, loaded: false, ids: new Set(), stop: () => {} };
+  fab.setAttribute('aria-label', t('Open Live Chat'));
+  const list = $('#chatList', el), input = $('#chatInput', el), form = $('#chatForm', el);
+  const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  const time = (at) => new Date(at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+  const row = (m) => {
+    const mine = m.uid === me.id;
+    const li = document.createElement('li'); li.className = 'chat-msg' + (mine ? ' mine' : '');
+    li.innerHTML = `${mine ? '' : avatar({ avatar: m.avatar, displayName: m.name || m.username, username: m.username || '?' }, 'xs')}
+      <div class="chat-bubble"><div class="chat-meta">${mine ? '' : `<b>${esc(m.name)}</b>`}<time>${esc(time(m.at))}</time></div><p></p></div>`;
+    $('p', li).textContent = m.body; // plain text only, never HTML
+    return li;
+  };
+  const add = (m, live) => {
+    if (chat.ids.has(m.id)) return; chat.ids.add(m.id);
+    const stick = !live || nearBottom() || m.uid === me.id;
+    $('.chat-note', list)?.remove(); list.append(row(m));
+    while (list.children.length > 200) list.firstElementChild.remove();
+    if (stick) list.scrollTop = list.scrollHeight;
+    if (live && !chat.open && m.uid !== me.id) { chat.unread++; const b = $('.chat-badge', fab); b.hidden = false; b.textContent = chat.unread > 9 ? '9+' : chat.unread; }
+  };
+  const load = async () => {
+    if (chat.loaded) return; chat.loaded = true;
+    try {
+      const rows = await be.chatHistory();
+      list.innerHTML = rows.length ? '' : `<li class="chat-note">${t('No messages yet. Say hello!')}</li>`;
+      rows.forEach((m) => add(m, false));
+    } catch (e) { chat.loaded = false; list.innerHTML = `<li class="chat-note">${t(/Rate Limited/i.test(e.message) ? 'Rate Limited. Please try again later.' : 'Could not load the chat.')}</li>`; }
+  };
+  chat.stop = be.subscribeChat(me.id, (m) => { if (chat.loaded) add(m, true); else if (m.uid !== me.id && !chat.open) { chat.unread++; const b = $('.chat-badge', fab); b.hidden = false; b.textContent = chat.unread > 9 ? '9+' : chat.unread; } }, (n) => { $('#chatOnline', el).textContent = n; });
+  const setOpen = (v) => {
+    chat.open = v; el.hidden = !v; fab.hidden = v; document.body.classList.toggle('chat-open', v);
+    if (v) { chat.unread = 0; $('.chat-badge', fab).hidden = true; load().then(() => { list.scrollTop = list.scrollHeight; }); if (matchMedia('(pointer: fine)').matches) input.focus(); }
+  };
+  fab.onclick = () => setOpen(true);
+  $('#chatClose', el).onclick = () => setOpen(false);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; };
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const body = input.value.trim(); if (!body) return;
+    const btn = $('#chatSend', el); btn.disabled = true;
+    try { await be.sendChat(body); input.value = ''; grow(); }
+    catch (ex) { toast(t(/Rate Limited/i.test(ex.message) ? 'Rate Limited. Please try again later.' : ex.message), 'bad'); }
+    finally { btn.disabled = false; input.focus(); }
+  };
 }
 
 // ---------------------------------------------------------------- writing practice
