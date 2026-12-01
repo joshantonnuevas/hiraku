@@ -1381,52 +1381,20 @@ function resizeImage(file, size) {
   render();
 })();
 
-// ---------------------------------------------------------------- animated cursor (mouse only)
-// A dot that follows the mouse exactly and a ring that trails it. The ring grows over anything
-// clickable, squeezes on press and leaves a ripple on click. Off on touch screens, for reduced
-// motion, and over text fields (the normal text cursor shows there).
-(function fancyCursor() {
-  const fine = matchMedia('(hover: hover) and (pointer: fine)');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!fine.matches || calm.matches) return;
-  const dot = document.createElement('div'); dot.className = 'cur-dot';
-  const ring = document.createElement('div'); ring.className = 'cur-ring';
-  document.body.append(ring, dot);
-  const root = document.documentElement; root.classList.add('fancy-cursor');
-  const CLICKABLE = 'a, button, summary, label, select, [role="button"], [data-tip], .toggle, input[type="checkbox"], input[type="radio"], input[type="file"]';
-  const TEXT = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]';
-  let x = -100, y = -100, rx = -100, ry = -100, raf = 0, shown = false;
-  const tick = () => {
-    rx += (x - rx) * 0.2; ry += (y - ry) * 0.2;
-    ring.style.transform = `translate(${rx}px, ${ry}px)`;
-    raf = Math.abs(x - rx) + Math.abs(y - ry) > 0.2 ? requestAnimationFrame(tick) : 0;
-  };
-  const show = (v) => { if (v !== shown) { shown = v; root.classList.toggle('cur-on', v); } };
-  addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return show(false);
-    x = e.clientX; y = e.clientY;
-    dot.style.transform = `translate(${x}px, ${y}px)`;
-    if (!shown) { rx = x; ry = y; }
-    show(true);
-    const el = e.target instanceof Element ? e.target : null;
-    const text = !!el?.closest(TEXT);
-    const card = !text && !!el?.closest('.challenge, .board li, .kanji-cats .toggle');
-    const hot = !text && (card || !!el?.closest(CLICKABLE));
-    root.classList.toggle('cur-text', text); root.classList.toggle('cur-hot', hot); root.classList.toggle('cur-card', card);
-    if (!raf) raf = requestAnimationFrame(tick);
-  }, { passive: true });
-  document.addEventListener('mouseleave', () => show(false));
-  addEventListener('blur', () => show(false));
+// ---------------------------------------------------------------- cursor (mouse only)
+// The cursor itself is plain CSS (see styles.css), so it never lags. This only adds a small
+// burst of sakura petals where you click. Off on touch screens and for reduced motion.
+(function petalClicks() {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    root.classList.add('cur-down');
-    const r = document.createElement('div'); r.className = 'cur-ripple';
-    r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
-    document.body.append(r); r.addEventListener('animationend', () => r.remove());
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const burst = document.createElement('div'); burst.className = 'petals'; burst.setAttribute('aria-hidden', 'true');
+    burst.style.left = e.clientX + 'px'; burst.style.top = e.clientY + 'px';
+    const n = 6, turn = Math.random() * 60;
+    burst.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--a:${(turn + i * 360 / n + (Math.random() * 24 - 12)).toFixed(0)}deg;--d:${(22 + Math.random() * 16).toFixed(0)}px;--s:${(0.7 + Math.random() * 0.5).toFixed(2)}"></i>`).join('');
+    document.body.append(burst);
+    setTimeout(() => burst.remove(), 700);
   });
-  addEventListener('pointerup', () => root.classList.remove('cur-down'));
-  const off = () => { if (!fine.matches || calm.matches) { root.classList.remove('fancy-cursor', 'cur-on'); dot.remove(); ring.remove(); } };
-  fine.addEventListener?.('change', off); calm.addEventListener?.('change', off);
 })();
 
 // ---------------------------------------------------------------- living background
