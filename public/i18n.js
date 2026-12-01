@@ -338,4 +338,5 @@ const JA = {
   'Start again from stroke 1.': '1画目からもう一度。',
   'Done, with {n} retry.': 'できた!やり直し{n}回。', 'Skipped': 'スキップ',
   'Please wait {n} second before starting a new round.': '次のラウンドまで{n}秒お待ちください。', 'Please wait {n} seconds before starting a new round.': '次のラウンドまで{n}秒お待ちください。',
+  'Rate Limited. Please try again later.': 'レート制限中です。しばらくしてからもう一度お試しください。',
 };

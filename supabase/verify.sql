@@ -48,4 +48,10 @@ select 'server decides study dates and answer times',
             then 'FAIL: run 2026-12-01-server-time.sql' else 'OK' end
 union all
 select 'one new round per minute',
-       case when pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) like '%before starting a new round%' then 'OK' else 'FAIL: run 2026-12-01-one-session-per-minute.sql' end;
+       case when pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) similar to '%(before starting a new round|Rate limited)%' then 'OK' else 'FAIL: run 2026-12-01-one-session-per-minute.sql' end
+union all
+select 'rate limit with growing lockout',
+       case when to_regclass('public.rate_limits') is null
+              or pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) not like '%Rate limited%' then 'FAIL: run 2026-12-01-rate-limit-lockout.sql'
+            when has_table_privilege('authenticated', 'public.rate_limits', 'select') or has_table_privilege('authenticated', 'public.rate_limits', 'update') then 'FAIL: rate_limits is readable or writable from the browser'
+            else 'OK' end;

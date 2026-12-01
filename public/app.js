@@ -1047,6 +1047,7 @@ async function confirmQuit(answered) {
 const KEY = answerKey();
 async function startRun(kind, mode, challengeId, options) {
   const r = await be.startSession({ kind, mode, challengeId, options });
+  if (r && r.error) throw new Error(r.error);
   const sid = r.id; let failed = null; let chain = Promise.resolve();
   const send = (fn) => (chain = chain.then(async () => {
     if (failed) return null;
@@ -1081,8 +1082,8 @@ async function dealRun(route, kind, mode, challengeId, options) {
     return location.hash.startsWith(route) ? run : null;
   } catch (e) {
     if (reloadIfOutdated(e)) return null;
-    const wait = /Please wait (\d+) seconds? before starting a new round/.exec(e.message || '');
-    toast(wait ? plural(+wait[1], 'Please wait {n} second before starting a new round.', 'Please wait {n} seconds before starting a new round.') : t('Could not start: {msg}', { msg: t(e.message) }), 'bad');
+    const limited = /rate limited|please wait \d+ seconds?|too many sessions/i.test(e.message || '');
+    toast(limited ? t('Rate Limited. Please try again later.') : t('Could not start: {msg}', { msg: t(e.message) }), 'bad');
     go('#/home'); return null;
   }
 }
