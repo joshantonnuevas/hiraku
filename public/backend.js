@@ -55,7 +55,7 @@ async function supabaseBackend(url, key) {
     if (!profile.time_zone) { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) sb.rpc('set_time_zone', { p_tz: tz }).then(() => {}, () => {}); } catch {} }
     return {
       id: uid, email: session.user.email, username: profile.username, displayName: profile.display_name, bio: profile.bio,
-      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, createdAt: Date.parse(profile.created_at), xp: profile.xp,
+      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, palette: profile.palette || null, createdAt: Date.parse(profile.created_at), xp: profile.xp,
       stats: { ...blankStats(), ...profile.stats }, kanaStats: profile.kana_stats || {}, best: profile.best || {},
       activity: Object.fromEntries(activity.map((a) => [a.day, a.count])),
       history: history.map((h) => ({ at: Date.parse(h.created_at), date: h.day, mode: h.mode, label: h.label, challengeId: h.challenge_id, total: h.total, correct: h.correct, durationMs: h.duration_ms, score: h.score })),
@@ -89,6 +89,7 @@ async function supabaseBackend(url, key) {
       if ('bio' in fields) row.bio = String(fields.bio).trim().slice(0, 160);
       if ('dailyGoal' in fields) row.daily_goal = Math.round(Number(fields.dailyGoal));
       if ('onBoard' in fields) row.on_leaderboard = !!fields.onBoard;
+      if ('palette' in fields) row.palette = String(fields.palette);
       if (!row.display_name && 'display_name' in row) fail('Display name cannot be empty.');
       const user = await uid();
       await wrap(sb.from('profiles').update(row).eq('id', user.id));
@@ -217,6 +218,7 @@ function demoBackend() {
       if ('bio' in f) u.bio = String(f.bio).trim().slice(0, 160);
       if ('dailyGoal' in f) { const g = Math.round(Number(f.dailyGoal)); if (!(g >= 5 && g <= 500)) fail('Daily goal must be between 5 and 500.'); u.dailyGoal = g; }
       if ('onBoard' in f) u.onBoard = !!f.onBoard;
+      if ('palette' in f) { if (!['sakura', 'shu', 'ai', 'matcha', 'classic'].includes(f.palette)) fail('Unknown theme'); u.palette = f.palette; }
       save(db); return view(u);
     },
     // Same ranking as the server: weekly XP (last 7 days) or all-time XP, hidden players left out.

@@ -101,4 +101,9 @@ select 'chat shows who reacted',
 union all
 select 'leaderboard can run (not read-only)',
        case when (select provolatile from pg_proc where oid = to_regprocedure('public.leaderboard(text)')) = 'v' then 'OK'
-            else 'FAIL: run 2026-12-01-fix-leaderboard.sql' end;
+            else 'FAIL: run 2026-12-01-fix-leaderboard.sql' end
+union all
+select 'color theme saved per player',
+       case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'palette')
+             and has_column_privilege('authenticated', 'public.profiles', 'palette', 'update') then 'OK'
+            else 'FAIL: run 2026-12-01-color-theme.sql' end;

@@ -83,6 +83,23 @@ function themeButton(extra = '') {
   const dark = effectiveTheme() === 'dark';
   return `<button type="button" class="icon-btn theme-btn ${extra}" data-theme-toggle aria-label="${t(dark ? 'Switch to light mode' : 'Switch to dark mode')}" data-tip="${t(dark ? 'Light Mode' : 'Dark Mode')}">${dark ? SUN : MOON}</button>`;
 }
+// Color themes. Sakura is the default; boot.js applies the saved one before the first paint.
+const PALETTES = [
+  { v: 'sakura', name: 'Sakura', ja: '桜', a: '#7d2e46', b: '#e8a0b4', meta: '#7d2e46' },
+  { v: 'shu', name: 'Shu', ja: '朱', a: '#c8102e', b: '#e8705f', meta: '#c8102e' },
+  { v: 'ai', name: 'Ai', ja: '藍', a: '#1f3a5f', b: '#c9a227', meta: '#1f3a5f' },
+  { v: 'matcha', name: 'Matcha', ja: '抹茶', a: '#55721a', b: '#8b5e3c', meta: '#55721a' },
+  { v: 'classic', name: 'Classic', ja: '橙', a: '#d9452b', b: '#c9921b', meta: '#bf3a22' },
+];
+const currentPalette = () => document.documentElement.dataset.palette || 'sakura';
+function applyPalette(v) {
+  const p = PALETTES.find((x) => x.v === v) || PALETTES[0];
+  if (p.v === 'sakura') document.documentElement.removeAttribute('data-palette'); else document.documentElement.dataset.palette = p.v;
+  try { localStorage.setItem('hiraku-palette', p.v); } catch {}
+  $('meta[name="theme-color"]')?.setAttribute('content', p.meta);
+  $$('#paletteGrid [data-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === p.v)));
+  return p.v;
+}
 function setTheme(v) {
   if (v === 'auto') { delete document.documentElement.dataset.theme; try { localStorage.removeItem('hiraku-theme'); } catch {} }
   else { document.documentElement.dataset.theme = v; try { localStorage.setItem('hiraku-theme', v); } catch {} }
@@ -276,6 +293,7 @@ async function render() {
   if (cleanup) { cleanup(); cleanup = null; }
   tip.classList.remove('show');
   const [route = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
+  if (me?.palette && me.palette !== currentPalette()) applyPalette(me.palette); // follow the account on a new device
   chatShow(!!me && ['', 'home', 'profile'].includes(route));
   if (!me && route !== 'register') return renderAuth('login');
   if (!me) return renderAuth('register');
@@ -1681,6 +1699,10 @@ function renderProfile() {
           <p class="opt-label">${t('Theme')}</p>
           <p class="muted small" style="margin-bottom:.8rem">${t("System follows your device's setting. You can also switch any time with the sun/moon button at the top of every page.")}</p>
           <div class="seg small" id="themeSeg">${[['auto', '🖥 System'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${theme === v}">${t(l)}</button>`).join('')}</div>
+          <p class="opt-label" style="margin-top:1.4rem">${t('Color Theme')}</p>
+          <p class="muted small" style="margin-bottom:.8rem">${t('Pick the colors for buttons, links and highlights. It is saved to your account.')}</p>
+          <div class="palette-grid" id="paletteGrid" role="radiogroup" aria-label="${t('Color Theme')}">${PALETTES.map((p) => `<button type="button" role="radio" class="pal" data-v="${p.v}" aria-checked="${currentPalette() === p.v}">
+            <span class="pal-sw" style="--a:${p.a};--b:${p.b}"></span><b>${lang === 'ja' ? p.ja : p.name}</b><small>${lang === 'ja' ? p.name : p.ja}</small></button>`).join('')}</div>
           <p class="opt-label" style="margin-top:1.4rem">${t('Language')} <span lang="ja">· 言語</span></p>
           <p class="muted small" style="margin-bottom:.8rem">${t('Choose the language for menus, buttons and messages. The language button at the top of every page does the same.')}</p>
           <div class="seg small" id="langSeg"><button data-v="en" aria-pressed="${lang === 'en'}">English</button><button data-v="ja" aria-pressed="${lang === 'ja'}" lang="ja">日本語</button></div>
@@ -1757,6 +1779,10 @@ function renderProfile() {
     btn.disabled = false;
   };
   $$('#themeSeg button').forEach((b) => b.onclick = () => setTheme(b.dataset.v));
+  $$('#paletteGrid [data-v]').forEach((b) => b.onclick = async () => {
+    const v = applyPalette(b.dataset.v);
+    try { me = await be.updateProfile({ palette: v }); } catch {} // the device keeps it even if the account save fails
+  });
   $('#logout').onclick = logout;
   $('#resetBtn').onclick = async () => {
     const pw = await modal({ title: t('Reset all progress?'), text: t('Your streak, heatmap, stats and achievements will be cleared. This cannot be undone.'), confirm: t('Reset Progress'), danger: true, password: true });
