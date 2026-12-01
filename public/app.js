@@ -1970,15 +1970,40 @@ function resizeImage(file, size) {
 // ---------------------------------------------------------------- living background
 // Two soft glows that drift and faint kana that float up behind the page. Only transforms and
 // opacity animate (cheap on phones); fewer kana on small screens; still for reduced motion.
+const MOTIFS = [
+  ['lantern', '<path d="M24 4v4M18 8h12M18 40h12M24 40v4"/><path d="M17 8c-6 4-6 28 0 32h14c6-4 6-28 0-32z"/><path d="M15 16h18M14 24h20M15 32h18"/>', 'rise', 'sway'],
+  ['koi', '<path d="M6 24c8-10 22-10 30 0-8 10-22 10-30 0z"/><path d="M36 24l8-7v14z"/><circle cx="13" cy="22" r="1.4"/><path d="M20 17c3 2 3 12 0 14M26 18c2 2 2 10 0 12"/>', 'swim', 'bob'],
+  ['fuji', '<path d="M3 40l14-22c2-3 4-4 7-4s5 1 7 4l14 22z"/><path d="M17 18l3 4 4-3 4 3 3-4"/>', 'swim', 'still'],
+  ['torii', '<path d="M5 10c6 2 32 2 38 0M7 16h34M13 10v32M35 10v32M24 10v6"/>', 'rise', 'sway'],
+  ['fan', '<path d="M24 40L6 20a26 26 0 0 1 36 0z"/><path d="M24 40L12 14M24 40V10M24 40l12-26"/><circle cx="24" cy="40" r="2"/>', 'rise', 'spin'],
+  ['daruma', '<path d="M24 6c-10 0-16 8-16 18s6 18 16 18 16-8 16-18S34 6 24 6z"/><path d="M15 20c0-5 4-8 9-8s9 3 9 8-4 8-9 8-9-3-9-8z"/><circle cx="21" cy="20" r="1.2"/><circle cx="27" cy="20" r="1.2"/><path d="M18 34h12"/>', 'rise', 'bob'],
+  ['onigiri', '<path d="M24 6c-4 0-17 22-17 28 0 5 5 8 17 8s17-3 17-8C41 28 28 6 24 6z"/><path d="M15 30h18v12H15z"/>', 'rise', 'sway'],
+  ['neko', '<path d="M14 18l-2-10 7 5M34 18l2-10-7 5"/><circle cx="24" cy="22" r="10"/><path d="M15 30c-2 4-2 10 0 12h18c2-2 2-8 0-12"/><path d="M34 27l5-9M20 21h.01M28 21h.01M22 26c1 1 3 1 4 0"/>', 'rise', 'bob'],
+  ['wave', '<path d="M4 34c6 0 8-12 18-12 6 0 9 5 7 9-2 3-7 2-7-1"/><path d="M4 40c8 0 10-4 18-4s10 4 22 4"/><path d="M30 22c4-6 10-8 14-6"/>', 'swim', 'bob'],
+  ['cloud', '<path d="M8 30h32M12 30c-4 0-5-6 0-7 0-5 7-7 10-3 2-5 10-5 12 1 5 0 6 7 1 9"/><path d="M20 24c2-2 5-2 6 0"/>', 'swim', 'still'],
+  ['sakura', '<path d="M24 24c-5-4-6-12 0-17 6 5 5 13 0 17zM24 24c-6 2-13-2-14-10 8-1 13 4 14 10zM24 24c-2 6-10 9-16 4 4-7 12-8 16-4zM24 24c2 6 10 9 16 4-4-7-12-8-16-4zM24 24c6 2 13-2 14-10-8-1-13 4-14 10z"/><circle cx="24" cy="24" r="2"/>', 'rise', 'spin'],
+  ['lantern', '<path d="M24 4v4M18 8h12M18 40h12M24 40v4"/><path d="M17 8c-6 4-6 28 0 32h14c6-4 6-28 0-32z"/><path d="M15 16h18M14 24h20M15 32h18"/>', 'rise', 'sway'],
+  ['sakura', '<path d="M24 24c-5-4-6-12 0-17 6 5 5 13 0 17zM24 24c-6 2-13-2-14-10 8-1 13 4 14 10zM24 24c-2 6-10 9-16 4 4-7 12-8 16-4zM24 24c2 6 10 9 16 4-4-7-12-8-16-4zM24 24c6 2 13-2 14-10-8-1-13 4-14 10z"/><circle cx="24" cy="24" r="2"/>', 'rise', 'spin'],
+  ['koi', '<path d="M6 24c8-10 22-10 30 0-8 10-22 10-30 0z"/><path d="M36 24l8-7v14z"/><circle cx="13" cy="22" r="1.4"/><path d="M20 17c3 2 3 12 0 14M26 18c2 2 2 10 0 12"/>', 'swim', 'bob'],
+];
 (function livingBackground() {
   const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソタチツテト';
   const bg = document.createElement('div'); bg.id = 'bg'; bg.setAttribute('aria-hidden', 'true');
   const rnd = (a, b) => a + Math.random() * (b - a);
   let html = '<i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i>';
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 8; i++) {
     const dur = rnd(26, 48);
     html += `<span lang="ja" style="--x:${rnd(2, 96).toFixed(1)}vw;--s:${rnd(1.3, 3.2).toFixed(2)}rem;--d:${dur.toFixed(1)}s;--w:${(-rnd(0, dur)).toFixed(1)}s;--r:${rnd(-40, 40).toFixed(0)}deg;--o:${rnd(0.07, 0.15).toFixed(3)}">${KANA[Math.floor(Math.random() * KANA.length)]}</span>`;
   }
+  // Line-art Japanese motifs in the theme color. "rise" ones float up like the kana, "swim" ones cross the
+  // screen sideways; each also sways, spins or bobs a little.
+  const shuffled = [...MOTIFS].sort(() => Math.random() - 0.5);
+  shuffled.forEach(([name, path, move, wiggle], i) => {
+    const dur = move === 'swim' ? rnd(55, 90) : rnd(30, 52);
+    const pos = move === 'swim' ? `--y:${rnd(8, 88).toFixed(1)}vh` : `--x:${rnd(3, 93).toFixed(1)}vw`;
+    html += `<b class="m ${move}${name === 'koi' ? ' rev' : ''}" data-m="${name}" style="${pos};--s:${rnd(2.4, 3.8).toFixed(2)}rem;--d:${dur.toFixed(1)}s;--w:${(-rnd(0, dur)).toFixed(1)}s;--r:${rnd(-15, 15).toFixed(0)}deg;--o:${rnd(0.12, 0.2).toFixed(3)}">`
+      + `<i class="${wiggle}" style="--sd:${rnd(3, 6).toFixed(1)}s"><svg viewBox="0 0 48 48">${path}</svg></i></b>`;
+  });
   bg.innerHTML = html;
   document.body.prepend(bg);
 })();
