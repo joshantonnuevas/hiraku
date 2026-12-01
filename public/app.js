@@ -1794,17 +1794,21 @@ function renderProfile() {
       $('#kanaChart').innerHTML = `<p class="muted small kanji-mastered">${t('{n} of {total} N5 words mastered', { n: masteredCount(u.kanaStats, true), total: ALL_KANJI.length })}</p>` +
         KANJI_CATEGORIES.map((cat) => `<div class="chart-sep">${t(cat.name)}</div><div class="kanji-row">${cat.words.map(([k]) => {
           const c = kanjiCard(k); const ks = u.kanaStats[k]; const m = mastery(ks);
-          return `<span class="m-${m}" data-tip="${esc(c.meaning)} · ${ks ? t('{c}/{s} correct', { c: ks.c, s: ks.s }) : t('not seen yet')}"><b lang="ja">${k}</b><small lang="ja">${c.reading}</small></span>`;
+          return `<span class="m-${m}" role="button" tabindex="0" data-k="${k}" data-tip="${esc(c.meaning)} · ${ks ? t('{c}/{s} correct', { c: ks.c, s: ks.s }) : t('not seen yet')}"><b lang="ja">${k}</b><small lang="ja">${c.reading}</small></span>`;
         }).join('')}</div>`).join('');
       return;
     }
     $('#kanaChart').innerHTML = GRID.map((row, ri) => `${ri === 11 ? `<div class="chart-sep">${t('Dakuten · Handakuten')}</div>` : ''}<div class="chart-row">${row.map((h) => {
       if (!h) return '<span class="empty"></span>';
       const k = script === 'katakana' ? toKata(h) : h; const ks = u.kanaStats[k]; const m = mastery(ks);
-      return `<span class="m-${m}" data-tip="${romajiOf[h]} · ${ks ? t('{c}/{s} correct', { c: ks.c, s: ks.s }) : t('not seen yet')}"><b lang="ja">${k}</b><small>${romajiOf[h]}</small></span>`;
+      return `<span class="m-${m}" role="button" tabindex="0" data-k="${k}" data-tip="${romajiOf[h]} · ${ks ? t('{c}/{s} correct', { c: ks.c, s: ks.s }) : t('not seen yet')}"><b lang="ja">${k}</b><small>${romajiOf[h]}</small></span>`;
     }).join('')}</div>`).join('');
   };
   drawChart(scriptTab);
+  // Tap a character in the mastery grid to watch its stroke order.
+  const chart = $('#kanaChart');
+  chart.onclick = (e) => { const c = e.target.closest('[data-k]'); if (c) openStrokeOrder(c.dataset.k, u, c); };
+  chart.onkeydown = (e) => { const c = e.target.closest('[data-k]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openStrokeOrder(c.dataset.k, u, c); } };
   $('#hmExpand').onclick = () => openYearHeatmap(u);
   $$('.heatmap-scroll').forEach((sc) => { sc.scrollLeft = sc.scrollWidth; });
   $$('#chartTabs button').forEach((b) => b.onclick = () => {
@@ -1882,6 +1886,73 @@ function streakCard(u) {
       <div><strong>${f.goalDays}</strong><span>${t('Goal Days')}</span></div>
     </div>
   </div>`;
+}
+// Popup from the mastery grid: plays a character's (or a word's) stroke order with KanjiVG data.
+async function openStrokeOrder(k, u, from) {
+  let data;
+  try { data = await loadStrokes(); } catch { return toast(t('Could not load the stroke data. Check your connection.'), 'bad'); }
+  const chars = [...k].filter((ch) => data[ch]);
+  if (!chars.length) return;
+  const kanji = isKanjiWord(k);
+  const card = kanji ? kanjiCard(k) : null;
+  const h = k.replace(/[ァ-ヶ]/g, (x) => String.fromCharCode(x.charCodeAt(0) - 0x60));
+  const ks = u.kanaStats[k]; const m = mastery(ks);
+  const total = chars.reduce((a, ch) => a + data[ch].s.length, 0);
+  const label = { unseen: 'Not Seen', learning: 'Learning', familiar: 'Familiar', mastered: 'Mastered' }[m];
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap';
+  wrap.innerHTML = `<div class="modal so-modal" role="dialog" aria-modal="true" aria-labelledby="soTitle">
+    <div class="so-head">
+      <div><h3 id="soTitle" lang="ja">${esc(k)}</h3>
+        <p class="so-sub">${kanji ? `<span lang="ja">${esc(card?.reading || '')}</span> · ${esc(card?.meaning || '')}` : esc(romajiOf[h] || '')}</p></div>
+      <button type="button" class="icon-btn" data-x aria-label="${t('Close')}">${CLOSE_ICON}</button>
+    </div>
+    <div class="so-pads${chars.length > 1 ? ' multi' : ''}">${chars.map(() => `<svg class="so-pad" viewBox="0 0 109 109" aria-hidden="true">${GRID_SVG}</svg>`).join('')}</div>
+    <div class="so-facts">
+      <span class="so-pill m-${m}">${t(label)}</span>
+      <span>${t(total === 1 ? '{n} stroke' : '{n} strokes', { n: total })}</span>
+      ${ks ? `<span>${t('{c}/{s} correct', { c: ks.c, s: ks.s })}</span>` : ''}
+    </div>
+    <div class="so-actions">
+      <button type="button" class="btn ghost" data-replay>${t('Replay')}</button>
+      <button type="button" class="btn primary" data-write>${t('Practice Writing')}</button>
+    </div>
+  </div>`;
+  document.body.append(wrap);
+  const pads = [...wrap.querySelectorAll('.so-pad')];
+  let run = 0;
+  const play = async () => {
+    const id = ++run;
+    pads.forEach((svg, n) => {
+      svg.innerHTML = GRID_SVG;
+      const ghost = svg.appendChild(svgEl('g', { class: 'w-ghost' }));
+      data[chars[n]].s.forEach((d) => ghost.appendChild(svgEl('path', { d })));
+    });
+    const ink = pads.map((svg, n) => data[chars[n]].s.map((d) => { const p = svg.appendChild(svgEl('path', { d, class: 'w-ink' })); p.style.opacity = 0; return p; }));
+    const nums = pads.map((svg) => svg.appendChild(svgEl('g', { class: 'w-nums' })));
+    const num = (n, j) => { const [x, y] = data[chars[n]].n[j] || []; if (x == null) return; const tx = nums[n].appendChild(svgEl('text', { x, y })); tx.textContent = j + 1; };
+    if (calm()) { ink.forEach((ps, n) => ps.forEach((p, j) => { p.style.opacity = 1; num(n, j); })); return; }
+    for (let n = 0; n < ink.length; n++) {
+      for (let j = 0; j < ink[n].length; j++) {
+        if (id !== run || !wrap.isConnected) return;
+        const p = ink[n][j]; p.style.opacity = 1; num(n, j);
+        await drawPath(p, 320 + p.getTotalLength() * 5);
+        await new Promise((r) => setTimeout(r, 90));
+      }
+    }
+  };
+  const close = () => { run++; wrap.remove(); document.removeEventListener('keydown', onKey); from?.focus(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-x]')) close(); });
+  wrap.querySelector('[data-replay]').onclick = play;
+  wrap.querySelector('[data-write]').onclick = () => {
+    close();
+    pending = { type: 'write', chars, mode: 'trace', label: `${t('Writing')} · ${k}` };
+    go('#/write');
+  };
+  wrap.querySelector('[data-x]').focus();
+  play();
 }
 function openYearHeatmap(u) {
   const hm = heatmap(u.activity, u.dailyGoal);

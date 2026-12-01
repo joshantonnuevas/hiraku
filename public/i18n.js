@@ -311,7 +311,7 @@ const JA = {
   'Start Writing →': '書き始める →',
   '{n} characters': '{n}文字',
   '{n} stroke': '{n}画',
-  '{n} strokes': '{n}画',
+  '{n} strokes': '{n}画', 'Replay': 'もう一度', 'Practice Writing': '書いて練習',
   'Writing': '書き方',
   'Could not load the stroke data. Check your connection.': '書き順データを読み込めませんでした。接続を確認してください。',
   'Drawing area': '書くエリア',
