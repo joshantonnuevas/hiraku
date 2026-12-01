@@ -247,11 +247,11 @@ function demoBackend() {
       const elapsed = (Date.now() - s.startedAt) / 1000;
       if (elapsed > 10800) fail('This session expired. Please start a new one.');
       if (s.challengeId === 'sprint' && elapsed > 65) return { ok: false, pts: 0, score: s.score, combo: s.combo, counted: false };
-      const pace = s.kind === 'challenge' ? 1.5 : s.mode === 'meaning' ? 1 : s.mode === 'flip' ? 0.5 : 0.8;
+      const pace = s.kind === 'challenge' ? 1.5 : s.mode === 'meaning' ? 1 : 0.8;
       const self = s.mode === 'flip'; const counted = elapsed + 1.5 >= (s.answered + 1) * pace;
       const gap = (Date.now() - (s.answered ? s.lastAt : s.startedAt)) / 1000;
       const prevOk = !s.answered || s.results[s.answered - 1].ok;
-      const secs = !s.answered ? gap : prevOk ? gap - 1.1 : Math.max(0, ms || 0) / 1000;
+      const secs = !s.answered ? gap : prevOk ? gap - 1.1 : 1e6; // server clock only; no speed bonus right after a miss
       const sent = String(text || '').slice(0, 60);
       const ok = counted && (self ? sent === 'known' : gradeItem(ANSWERS.get(s.items[index]), s.mode, sent));
       const pts = ok && s.kind === 'challenge' ? (s.challengeId === 'sprint' ? 1 : challengePoints(secs, s.hints)) : 0;

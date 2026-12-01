@@ -39,4 +39,10 @@ select 'leaderboard ready (signed-in players only)',
             else 'OK' end
 union all
 select 'flashcards give no XP (challenges only)',
-       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%when p_mode = ''challenge'' then v_ok * 3%' then 'OK' else 'FAIL: run 2026-11-30-flashcards-no-xp.sql' end;
+       case when pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) like '%when p_mode = ''challenge'' then v_ok * 3%' then 'OK' else 'FAIL: run 2026-11-30-flashcards-no-xp.sql' end
+union all
+select 'server decides study dates and answer times',
+       case when to_regprocedure('public.study_day(uuid,date)') is null
+              or pg_get_functiondef('public.finish_session(uuid,date)'::regprocedure) not like '%public.study_day(uid, p_day)%'
+              or pg_get_functiondef('public.submit_answer(uuid,int,text,int)'::regprocedure) like '%greatest(coalesce(p_ms%'
+            then 'FAIL: run 2026-12-01-server-time.sql' else 'OK' end;
