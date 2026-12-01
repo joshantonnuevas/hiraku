@@ -98,8 +98,48 @@ function applyPalette(v) {
   try { localStorage.setItem('hiraku-palette', p.v); } catch {}
   $('meta[name="theme-color"]')?.setAttribute('content', p.meta);
   $$('#paletteGrid [data-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === p.v)));
+  syncPaletteDots();
   return p.v;
 }
+// Header button: shows the current theme's colors and opens a small picker.
+function paletteButton() {
+  const p = PALETTES.find((x) => x.v === currentPalette()) || PALETTES[0];
+  return `<button type="button" class="icon-btn pal-btn" data-palette-open aria-haspopup="true" aria-expanded="false" aria-label="${t('Color Theme')}" data-tip="${t('Color Theme')}"><span class="pal-dot" style="--a:${p.a};--b:${p.b}"></span></button>`;
+}
+function syncPaletteDots() {
+  const p = PALETTES.find((x) => x.v === currentPalette()) || PALETTES[0];
+  $$('.pal-dot').forEach((d) => { d.style.setProperty('--a', p.a); d.style.setProperty('--b', p.b); });
+}
+let palPop = null;
+function closePalettePop() { palPop?.remove(); palPop = null; $$('[data-palette-open]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
+function openPalettePop(btn) {
+  if (palPop) return closePalettePop();
+  palPop = document.createElement('div');
+  palPop.className = 'pal-pop'; palPop.setAttribute('role', 'radiogroup'); palPop.setAttribute('aria-label', t('Color Theme'));
+  palPop.innerHTML = `<p>${t('Color Theme')}</p><div>${PALETTES.map((p) => `<button type="button" role="radio" class="pal" data-v="${p.v}" aria-checked="${currentPalette() === p.v}">
+    <span class="pal-sw" style="--a:${p.a};--b:${p.b}"></span><b>${lang === 'ja' ? p.ja : p.name}</b></button>`).join('')}</div>`;
+  document.body.append(palPop);
+  const r = btn.getBoundingClientRect(), w = palPop.offsetWidth;
+  palPop.style.top = `${r.bottom + 8}px`;
+  palPop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
+  btn.setAttribute('aria-expanded', 'true');
+  tip.classList.remove('show');
+  palPop.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    const v = applyPalette(b.dataset.v); $$('.pal', palPop).forEach((x) => x.setAttribute('aria-checked', String(x.dataset.v === v)));
+    setTimeout(closePalettePop, 180);
+    if (me) { try { me = await be.updateProfile({ palette: v }); } catch {} }
+  });
+  $('.pal[aria-checked="true"]', palPop)?.focus();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-palette-open]');
+  if (b) { openPalettePop(b); return; }
+  if (palPop && !e.target.closest('.pal-pop')) closePalettePop();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && palPop) closePalettePop(); });
+addEventListener('resize', () => closePalettePop());
+addEventListener('hashchange', () => closePalettePop());
 function setTheme(v) {
   if (v === 'auto') { delete document.documentElement.dataset.theme; try { localStorage.removeItem('hiraku-theme'); } catch {} }
   else { document.documentElement.dataset.theme = v; try { localStorage.setItem('hiraku-theme', v); } catch {} }
@@ -316,7 +356,7 @@ function topbar(active) {
     </nav>
     <div class="topbar-right">
       ${langButton()}
-      ${themeButton()}
+      ${paletteButton()}${themeButton()}
       <span class="chip streak-chip ${s.practicedToday ? 'lit' : ''}" data-tip="${t(s.practicedToday ? 'You practiced today' : 'Practice today to keep your streak')}">🔥 ${s.current}</span>
       <div class="user-menu">
         <button type="button" class="avatar-link" id="userMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="${t('Account menu')}">${avatar(me, 'sm')}</button>
@@ -386,7 +426,7 @@ function renderAuth(mode) {
       </div>
     </aside>
     <main class="auth-main">
-      <div class="auth-tools">${langButton()}${themeButton()}</div>
+      <div class="auth-tools">${langButton()}${paletteButton()}${themeButton()}</div>
       <form class="auth-card" id="authForm" novalidate>
         <div class="tabs" role="tablist">
           <a href="#/login" role="tab" aria-selected="${login}" class="${login ? 'active' : ''}">${t('Log in')}</a>
@@ -973,7 +1013,7 @@ async function runWriting(sess) {
       <button class="icon-btn" id="quit" aria-label="${t('Quit Session')}" data-tip="${t('Quit (Esc)')}">${CLOSE_ICON}</button>
       <div class="progress"><i id="prog"></i></div>
       <span class="counter" id="counter">1 / ${chars.length}</span>
-      ${themeButton()}
+      ${paletteButton()}${themeButton()}
     </div>
     <p class="session-label">${esc(sess.label)} · ${t(memory ? 'From Memory' : 'Trace')}</p>
     <div class="stage write-stage" id="stage">
@@ -1172,7 +1212,7 @@ function sessionShell({ label, counter }) {
       <button class="icon-btn" id="quit" aria-label="${t('Quit Session')}" data-tip="${t('Quit (Esc)')}">${CLOSE_ICON}</button>
       <div class="progress"><i id="prog"></i></div>
       <span class="counter" id="counter">${counter}</span>
-      ${themeButton()}
+      ${paletteButton()}${themeButton()}
     </div>
     <p class="session-label">${esc(label)}</p>
     <div class="stage" id="stage"></div>
