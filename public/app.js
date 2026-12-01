@@ -61,9 +61,12 @@ function modal({ title, text, confirm = t('Confirm'), danger = false, password =
 
 // Tooltips for any element with data-tip
 const tip = $('#tooltip');
-document.addEventListener('mouseover', (e) => {
-  const t = e.target.closest('[data-tip]');
-  if (!t) { tip.classList.remove('show'); return; }
+// Mouse only: on a phone or tablet a tap fakes a hover, and the tooltip would stay stuck on screen
+// (often on top of whatever the tap just opened).
+const hideTip = () => tip.classList.remove('show');
+document.addEventListener('pointerover', (e) => {
+  const t = e.pointerType === 'mouse' && e.target.closest('[data-tip]');
+  if (!t) { hideTip(); return; }
   tip.textContent = t.dataset.tip; tip.classList.add('show');
   const r = t.getBoundingClientRect(); const w = tip.offsetWidth;
   tip.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8)}px`;
@@ -71,7 +74,9 @@ document.addEventListener('mouseover', (e) => {
   const below = above < 6 || t.closest('.topbar, .session-top');
   tip.style.top = `${below ? r.bottom + 8 : above}px`;
 });
-addEventListener('scroll', () => tip.classList.remove('show'), { passive: true });
+addEventListener('scroll', hideTip, { passive: true });
+document.addEventListener('pointerdown', hideTip, true);
+document.addEventListener('keydown', hideTip, true);
 
 // ---------------------------------------------------------------- light / dark theme
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
