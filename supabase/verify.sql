@@ -54,4 +54,11 @@ select 'rate limit with growing lockout',
        case when to_regclass('public.rate_limits') is null
               or pg_get_functiondef('public.start_session(text,text,text,jsonb)'::regprocedure) not like '%Rate limited%' then 'FAIL: run 2026-12-01-rate-limit-lockout.sql'
             when has_table_privilege('authenticated', 'public.rate_limits', 'select') or has_table_privilege('authenticated', 'public.rate_limits', 'update') then 'FAIL: rate_limits is readable or writable from the browser'
-            else 'OK' end;
+            else 'OK' end
+union all
+select 'every action is rate limited: ' || f,
+       case when p.oid is null then 'FAIL: missing'
+            when pg_get_functiondef(p.oid) not like '%rate_ok(%' then 'FAIL: run 2026-12-01-rate-limit-everything.sql'
+            else 'OK' end
+  from unnest(array['start_session', 'submit_answer', 'session_hint', 'finish_session', 'leaderboard', 'reset_progress', 'delete_account']) as f
+  left join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace;

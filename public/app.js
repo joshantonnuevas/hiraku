@@ -450,7 +450,7 @@ function boardRow(r, top) {
 }
 function boardHtml(d) {
   if (!d) return `<p class="muted small board-note">${t('Loading…')}</p>`;
-  if (d.error) return `<p class="muted small board-note">${t('The leaderboard could not be loaded. Try again later.')}</p>`;
+  if (d.error) return `<p class="muted small board-note">${t(d.limited ? 'Rate Limited. Please try again later.' : 'The leaderboard could not be loaded. Try again later.')}</p>`;
   const week = d.period === 'week';
   if (!d.top.length) return `<p class="muted small board-note">${t(week ? 'No one has earned XP this week yet. Finish a session to take first place!' : 'No one has earned XP yet. Finish a session to take first place!')}</p>`;
   const podium = d.top.slice(0, 3), rest = d.top.slice(3);
@@ -463,7 +463,7 @@ function boardHtml(d) {
     ${note ? `<p class="board-me">${note}</p>` : ''}`;
 }
 async function loadBoard(period) {
-  try { boardCache[period] = await be.leaderboard(period); } catch { boardCache[period] = { error: true }; }
+  try { boardCache[period] = await be.leaderboard(period); } catch (e) { boardCache[period] = { error: true, limited: /Rate Limited/i.test(e.message) }; }
   const el = $('#board'); if (el && boardPeriod === period) el.innerHTML = boardHtml(boardCache[period]);
 }
 
@@ -1053,7 +1053,7 @@ async function startRun(kind, mode, challengeId, options) {
     if (failed) return null;
     for (let n = 0; ; n++) {
       try { return await fn(); } catch (e) {
-        if (n >= 2 || /Invalid progress|expired/i.test(e.message)) { failed = e; return null; }
+        if (n >= 2 || /Invalid progress|expired|Rate Limited/i.test(e.message)) { failed = e; return null; } // never retry into a rate limit
         await new Promise((res) => setTimeout(res, 600 * (n + 1)));
       }
     }
@@ -1101,7 +1101,7 @@ async function saveProgress(run) {
     const before = level(me.xp).n; me = r.user;
     if (level(me.xp).n > before) toast(t('Level up! You reached level {n} 🎉', { n: level(me.xp).n }), 'good');
     return r;
-  } catch (e) { if (reloadIfOutdated(e)) return { xpGain: 0 }; toast(t('Could not save progress: {msg}', { msg: t(e.message) }), 'bad'); return { xpGain: 0 }; }
+  } catch (e) { if (reloadIfOutdated(e)) return { xpGain: 0 }; toast(/Rate Limited/i.test(e.message) ? t('Rate Limited. Please try again later.') : t('Could not save progress: {msg}', { msg: t(e.message) }), 'bad'); return { xpGain: 0 }; }
 }
 
 function verdict(pct) {

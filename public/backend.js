@@ -20,6 +20,7 @@ function friendly(error) {
   if (/invalid login credentials/i.test(m)) return 'Wrong email or password.';
   if (/email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox for the link.';
   if (/already registered|already been registered/i.test(m)) return 'An account with that email already exists.';
+  if (/^rate limited$/i.test(m)) return 'Rate Limited. Please try again later.';
   if (/rate limit/i.test(m)) return 'Too many attempts. Please wait a minute and try again.';
   if (/check constraint.*daily_goal/i.test(m)) return 'Daily goal must be between 5 and 500.';
   if (/check constraint.*display_name/i.test(m)) return 'Display name must be 1–40 characters.';
@@ -33,7 +34,12 @@ function friendly(error) {
 async function supabaseBackend(url, key) {
   const { createClient } = await import(SUPABASE_ESM);
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
-  const wrap = async (p) => { const { data, error } = await p; if (error) throw new Error(friendly(error)); return data; };
+  const wrap = async (p) => {
+    const { data, error } = await p;
+    if (error) throw new Error(friendly(error));
+    if (data && typeof data === 'object' && typeof data.error === 'string') throw new Error(friendly({ message: data.error })); // e.g. "Rate limited"
+    return data;
+  };
 
   async function me() {
     const { data: { session } } = await sb.auth.getSession();
