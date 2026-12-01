@@ -1,0 +1,4 @@
+strokes.json contains stroke-order data derived from KanjiVG (https://kanjivg.tagaini.net),
+Copyright (C) 2009-2024 Ulrich Apel and contributors.
+KanjiVG is licensed under the Creative Commons Attribution-Share Alike 3.0 licence
+(https://creativecommons.org/licenses/by-sa/3.0/). strokes.json is shared under the same licence.

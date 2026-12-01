@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "build": "node scripts/build-config.js",
-    "items": "node --no-warnings scripts/gen-items.mjs"
+    "items": "node --no-warnings scripts/gen-items.mjs",
+    "strokes": "node --no-warnings scripts/gen-strokes.mjs"
   },
   "engines": {
     "node": ">=18"

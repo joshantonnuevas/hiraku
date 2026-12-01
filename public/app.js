@@ -246,6 +246,8 @@ const defaultKanji = { cats: KANJI_CATEGORIES.map((c) => c.id), mode: 'type', ti
 let kconfig = { ...defaultKanji, ...store.get('hiraku-kanji', {}) };
 kconfig.cats = kconfig.cats.filter((id) => KANJI_CATEGORIES.some((c) => c.id === id));
 if (!kconfig.cats.length) kconfig.cats = defaultKanji.cats;
+const defaultWrite = { script: 'hiragana', set: 'basic', mode: 'trace', order: 'order', count: 10 };
+let wconfig = { ...defaultWrite, ...store.get('hiraku-write', {}) };
 
 const go = (h) => { if (location.hash === h) render(); else location.hash = h; };
 window.addEventListener('hashchange', render);
@@ -254,7 +256,7 @@ window.addEventListener('hashchange', render);
 // into view (and every 10 minutes), and reload as soon as the person isn't in the middle of a session.
 const VERSION = new URL(import.meta.url).searchParams.get('v');
 let stale = false;
-const inSession = () => /^#\/(flashcards|challenge)/.test(location.hash);
+const inSession = () => /^#\/(flashcards|challenge|write)/.test(location.hash);
 async function checkVersion() {
   if (!VERSION || stale) return;
   try {
@@ -280,6 +282,7 @@ async function render() {
   window.scrollTo(0, 0);
   if (route === 'flashcards') return runFlashcards(pending?.type === 'cards' ? pending : newDeckSession());
   if (route === 'challenge') return runChallenge(arg || 'hiragana');
+  if (route === 'write') return runWriting(pending?.type === 'write' ? pending : newWriteSession());
   if (route === 'profile') return renderProfile();
   return renderHome();
 }
@@ -574,6 +577,31 @@ function renderHome() {
       </div>
     </section>
 
+    <section class="panel write-setup">
+      <div class="panel-head"><div><h2>${t('Writing Practice')}${lang === 'ja' ? '' : ' <span class="kanji-jp" lang="ja">書き方</span>'}</h2><p class="muted small">${t('Draw each character stroke by stroke, in the right order. Study only, no XP.')}</p></div><span class="muted" id="writeCount"></span></div>
+      <div class="write-body">
+        <div class="write-opts">
+          <div class="opt"><span class="opt-label">${t('Characters')}</span>
+            <div class="seg" data-wkey="script">
+              <button data-v="hiragana"><b lang="ja">あ</b>${t('Hiragana')}</button>
+              <button data-v="katakana"><b lang="ja">ア</b>${t('Katakana')}</button>
+              <button data-v="kanji"><b lang="ja">漢</b>${t('Kanji')}</button>
+            </div>
+          </div>
+          <div class="opt-row">
+            <div class="opt"><span class="opt-label">${t('Mode')}</span><div class="seg small" data-wkey="mode"><button data-v="trace">${t('Trace')}</button><button data-v="memory">${t('From Memory')}</button></div></div>
+            <div class="opt"><span class="opt-label">${t('Order')}</span><div class="seg small" data-wkey="order"><button data-v="order">${t('In Order')}</button><button data-v="shuffle">${t('Shuffled')}</button></div></div>
+          </div>
+          <div class="opt-row">
+            <div class="opt" id="wSetOpt"><span class="opt-label">${t('Include')}</span><div class="seg small" data-wkey="set"><button data-v="basic">${t('Basic')}</button><button data-v="all">${t('+ Dakuten')}</button></div></div>
+            <div class="opt"><span class="opt-label">${t('Cards')}</span><div class="seg small" data-wkey="count"><button data-v="10">10</button><button data-v="20">20</button><button data-v="999">${t('All')}</button></div></div>
+          </div>
+          <button class="btn primary lg block" id="startWrite">${t('Start Writing →')}</button>
+        </div>
+        <div class="write-demo"><svg id="writeDemo" viewBox="0 0 109 109" aria-hidden="true"></svg><p class="muted small" id="writeDemoCap"></p></div>
+      </div>
+    </section>
+
     <section>
       <div class="section-head"><h2>${t('Reading Challenges')}</h2><p class="muted">${t('Read the word, type it in romaji or kana. Challenges earn XP.')}</p></div>
       <div class="challenges">
@@ -641,6 +669,23 @@ function renderHome() {
   });
   ksync();
   $('#startKanji').onclick = () => { pending = newKanjiSession(); go('#/flashcards'); };
+
+  let demoStop = () => {};
+  const wsync = () => {
+    $$('.seg[data-wkey]').forEach((seg) => $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(String(wconfig[seg.dataset.wkey]) === b.dataset.v))));
+    $('#wSetOpt').hidden = wconfig.script === 'kanji'; $('#wSetOpt').parentElement.classList.toggle('one', wconfig.script === 'kanji');
+    const chars = writeChars(wconfig);
+    $('#writeCount').textContent = t('{n} characters', { n: chars.length });
+    store.set('hiraku-write', wconfig);
+    demoStop(); demoStop = writeDemo($('#writeDemo'), $('#writeDemoCap'), chars);
+  };
+  $$('.seg[data-wkey] button').forEach((b) => b.onclick = () => {
+    const key = b.parentElement.dataset.wkey; const v = b.dataset.v;
+    wconfig[key] = /^\d+$/.test(v) ? Number(v) : v; wsync();
+  });
+  wsync();
+  cleanup = () => demoStop();
+  $('#startWrite').onclick = () => { pending = newWriteSession(); go('#/write'); };
   $('#startCards').onclick = () => { pending = newDeckSession(); go('#/flashcards'); };
   const dw = $('#drillWeak');
   if (dw) dw.onclick = () => {
@@ -662,6 +707,271 @@ function newDeckSession() {
   const extras = [config.dakuten && 'Dakuten', config.handakuten && 'Handakuten', config.yoon && 'Combinations'].filter(Boolean).map((x) => t(x));
   return { type: 'cards', source: 'kana', options: { script: config.script, dakuten: !!config.dakuten, handakuten: !!config.handakuten, yoon: !!config.yoon, count: String(config.count) },
     size: Math.min(deck.length, config.count), timer: config.timer, mode: config.mode, label: names[config.script] + (extras.length ? ` + ${extras.join(t(', '))}` : '') };
+}
+
+// ---------------------------------------------------------------- writing practice
+// Stroke data: KanjiVG (https://kanjivg.tagaini.net) by Ulrich Apel, CC BY-SA 3.0, built into
+// public/strokes.json by `npm run strokes`. Paths use a 109 × 109 box.
+let STROKES = null;
+async function loadStrokes() {
+  if (!STROKES) STROKES = await (await fetch('/strokes.json' + (VERSION ? `?v=${VERSION}` : ''))).json();
+  return STROKES;
+}
+const KANJI_CHARS = [...new Set(ALL_KANJI.flatMap((c) => [...c.kanji].filter((ch) => /\p{Script=Han}/u.test(ch))))];
+function writeChars(c) {
+  if (c.script === 'kanji') return KANJI_CHARS;
+  const kana = ALL_HIRAGANA.filter((k) => !k.yoon && (c.set === 'all' || k.group === 'basic')).map((k) => k.kana);
+  return c.script === 'katakana' ? kana.map(toKata) : kana;
+}
+function newWriteSession() {
+  let chars = writeChars(wconfig);
+  if (wconfig.order === 'shuffle') chars = shuffle(chars);
+  chars = chars.slice(0, wconfig.count);
+  const names = { hiragana: 'Hiragana', katakana: 'Katakana', kanji: 'N5 Kanji' };
+  return { type: 'write', chars, mode: wconfig.mode, label: `${t('Writing')} · ${t(names[wconfig.script])}` };
+}
+// What a character says: its reading, and for kanji the words it appears in.
+function charInfo(ch) {
+  if (/\p{Script=Han}/u.test(ch)) {
+    const words = ALL_KANJI.filter((c) => c.kanji.includes(ch));
+    const own = words.find((c) => c.kanji === ch);
+    return { reading: own ? own.reading : '', romaji: own ? own.romaji : '', meaning: own ? own.meaning : words[0]?.meaning || '', words: words.slice(0, 4) };
+  }
+  const h = ch.replace(/[ァ-ヶ]/g, (x) => String.fromCharCode(x.charCodeAt(0) - 0x60));
+  return { reading: '', romaji: romajiOf[h] || '', meaning: '', words: [] };
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const GRID_SVG = '<rect class="w-frame" x="1" y="1" width="107" height="107" rx="6"/><path class="w-guide" d="M54.5 4 V105 M4 54.5 H105"/>';
+// Animates a path being drawn. Returns a promise that resolves when it finishes.
+function drawPath(path, ms) {
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = `${len} ${len}`; path.style.strokeDashoffset = len;
+  return new Promise((res) => {
+    const a = path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+    a.onfinish = () => { path.style.strokeDashoffset = 0; res(); }; a.oncancel = () => res();
+  });
+}
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Home preview: draws characters from the chosen set in stroke order, one after another.
+function writeDemo(svg, cap, chars) {
+  let alive = true, timer;
+  const sample = chars.filter((_, i) => i % Math.max(1, Math.floor(chars.length / 8)) === 0).slice(0, 8);
+  let i = 0;
+  const loop = async () => {
+    if (!alive || !svg.isConnected) return;
+    const data = await loadStrokes().catch(() => null);
+    if (!alive || !data) return;
+    const ch = sample[i % sample.length]; i++;
+    const st = data[ch]; if (!st) return;
+    const info = charInfo(ch);
+    cap.innerHTML = `<b lang="ja">${ch}</b> · ${esc(info.romaji || info.meaning)} · ${t(st.s.length === 1 ? '{n} stroke' : '{n} strokes', { n: st.s.length })}`;
+    svg.innerHTML = GRID_SVG;
+    const paths = st.s.map((d) => svg.appendChild(svgEl('path', { d, class: 'w-ink' })));
+    if (calm()) { timer = setTimeout(loop, 3000); return; }
+    paths.forEach((p) => { p.style.strokeDasharray = '400 400'; p.style.strokeDashoffset = 400; });
+    for (const p of paths) { if (!alive) return; await drawPath(p, 380 + p.getTotalLength() * 6); }
+    timer = setTimeout(loop, 1400);
+  };
+  loop();
+  return () => { alive = false; clearTimeout(timer); };
+}
+
+async function runWriting(sess) {
+  pending = null;
+  app.innerHTML = '<div class="boot"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"></div>';
+  let data;
+  try { data = await loadStrokes(); } catch { toast(t('Could not load the stroke data. Check your connection.'), 'bad'); return go('#/home'); }
+  if (!location.hash.startsWith('#/write')) return;
+  const chars = sess.chars.filter((c) => data[c]);
+  if (!chars.length) return go('#/home');
+  const memory = sess.mode === 'memory';
+  app.innerHTML = `<div class="session-layout write-layout">
+  <aside class="sess-side">
+    <div class="panel w-info" id="wInfo"></div>
+  </aside>
+  <div class="session">
+    <div class="session-top">
+      <button class="icon-btn" id="quit" aria-label="${t('Quit Session')}" data-tip="${t('Quit (Esc)')}">${CLOSE_ICON}</button>
+      <div class="progress"><i id="prog"></i></div>
+      <span class="counter" id="counter">1 / ${chars.length}</span>
+      ${themeButton()}
+    </div>
+    <p class="session-label">${esc(sess.label)} · ${t(memory ? 'From Memory' : 'Trace')}</p>
+    <div class="stage write-stage" id="stage">
+      <p class="w-line" id="wLine"></p>
+      <div class="w-pad-wrap"><svg class="w-pad" id="pad" viewBox="0 0 109 109" role="img" aria-label="${t('Drawing area')}"></svg><span class="w-done" id="wDone" hidden></span></div>
+      <p class="w-msg" id="wMsg" aria-live="polite"></p>
+      <div class="w-actions">
+        <button class="btn ghost" id="wHint">${t('Hint')}</button>
+        <button class="btn ghost" id="wShow">${t('Show Strokes')}</button>
+        <button class="btn ghost" id="wRestart">${t('Restart')}</button>
+        <button class="btn primary" id="wNext">${t('Skip →')}</button>
+      </div>
+    </div>
+  </div>
+  <aside class="sess-side">
+    <div class="panel w-set"><p class="eyebrow">${t('Practice Set')}</p><div class="w-chips" id="wChips">${chars.map((c, n) => `<span lang="ja" data-n="${n}">${c}</span>`).join('')}</div></div>
+  </aside>
+  </div>`;
+  const pad = $('#pad');
+  const t0 = Date.now();
+  const results = [];
+  let i = 0, st, exp, done, misses, strokeMiss, drawing = null, busy = false, finished = false, autoNext;
+
+  const toBox = (e) => { const pt = pad.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(pad.getScreenCTM().inverse()); return [q.x, q.y]; };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const polyLen = (pts) => pts.reduce((s2, p, k) => (k ? s2 + dist(pts[k - 1], p) : 0), 0);
+  function resample(pts, n = 24) {
+    if (pts.length < 2) return Array(n).fill(pts[0]);
+    const L = polyLen(pts); const out = [pts[0]]; let acc = 0, k = 1, step = L / (n - 1), prev = pts[0];
+    while (out.length < n - 1 && k < pts.length) {
+      const d = dist(prev, pts[k]);
+      if (acc + d >= step && d > 0) { const r = (step - acc) / d; prev = [prev[0] + r * (pts[k][0] - prev[0]), prev[1] + r * (pts[k][1] - prev[1])]; out.push(prev); acc = 0; }
+      else { acc += d; prev = pts[k]; k++; }
+    }
+    while (out.length < n) out.push(pts[pts.length - 1]);
+    return out;
+  }
+  // Is the drawn stroke the expected one: same place, same direction, similar shape?
+  function matches(user, e) {
+    const u = resample(user); const ulen = polyLen(user);
+    const short = e.len < 22; const tol = short ? 17 : 14;
+    if (short) return dist(u[0], e.pts[0]) < tol * 1.6 && dist(u[23], e.pts[23]) < tol * 1.8 && ulen < Math.max(40, e.len * 3);
+    const avg = u.reduce((a, p, k) => a + dist(p, e.pts[k]), 0) / u.length;
+    return avg < tol && dist(u[0], e.pts[0]) < tol * 1.7 && dist(u[23], e.pts[23]) < tol * 1.7 && ulen > e.len * 0.45 && ulen < e.len * 2;
+  }
+
+  function info() {
+    const ch = chars[i]; const ci = charInfo(ch);
+    const kanji = /\p{Script=Han}/u.test(ch);
+    $('#wLine').innerHTML = `<b>${esc(kanji ? (ci.reading ? `${ci.reading} · ${ci.meaning}` : ci.meaning) : ci.romaji)}</b><span>${t(st.s.length === 1 ? '{n} stroke' : '{n} strokes', { n: st.s.length })}</span>`;
+    $('#wInfo').innerHTML = `<p class="eyebrow">${t('Character')}</p>
+      <div class="w-big" lang="ja">${ch}</div>
+      <dl class="w-facts">
+        ${kanji ? `${ci.reading ? `<div><dt>${t('Reading')}</dt><dd lang="ja">${esc(ci.reading)}</dd></div>` : ''}<div><dt>${t('Meaning')}</dt><dd>${esc(ci.meaning)}</dd></div>`
+          : `<div><dt>${t('Romaji')}</dt><dd>${esc(ci.romaji)}</dd></div>`}
+        <div><dt>${t('Strokes')}</dt><dd>${st.s.length}</dd></div>
+      </dl>
+      ${ci.words.length ? `<p class="eyebrow w-sub">${t('Used In')}</p><ul class="w-words">${ci.words.map((w) => `<li><span lang="ja">${w.kanji}</span><small>${esc(w.reading)} · ${esc(w.meaning)}</small></li>`).join('')}</ul>` : ''}`;
+    $$('#wChips span').forEach((el) => { const n = +el.dataset.n; el.className = n === i ? 'cur' : n < i ? (results[n]?.ok ? 'ok' : 'no') : ''; });
+  }
+
+  function show() {
+    clearTimeout(autoNext);
+    st = data[chars[i]]; done = 0; misses = 0; strokeMiss = 0; busy = false;
+    pad.innerHTML = GRID_SVG;
+    const ghost = pad.appendChild(svgEl('g', { class: 'w-ghost' }));
+    exp = st.s.map((d) => {
+      const el = ghost.appendChild(svgEl('path', { d }));
+      const len = el.getTotalLength();
+      return { d, el, len, pts: Array.from({ length: 24 }, (_, k) => { const q = el.getPointAtLength((len * k) / 23); return [q.x, q.y]; }) };
+    });
+    ghost.style.display = memory ? 'none' : '';
+    if (!memory) { const nums = pad.appendChild(svgEl('g', { class: 'w-nums' })); st.n.forEach(([x, y], k) => { const tx = nums.appendChild(svgEl('text', { x, y })); tx.textContent = k + 1; }); }
+    pad.appendChild(svgEl('g', { id: 'inkLayer' }));
+    pad.appendChild(svgEl('circle', { id: 'startDot', r: 3.2, class: 'w-start' }));
+    $('#wDone').hidden = true; $('#wMsg').textContent = memory ? t('Write it from memory. Tap Hint if you get stuck.') : t('Start at the orange dot and follow the stroke order.');
+    $('#wMsg').className = 'w-msg';
+    $('#wNext').textContent = t('Skip →');
+    $('#counter').textContent = `${i + 1} / ${chars.length}`;
+    $('#prog').style.width = `${(i / chars.length) * 100}%`;
+    placeDot(); info();
+  }
+  function placeDot() {
+    const dot = $('#startDot'); if (!dot) return;
+    const e = exp[done]; const visible = e && (!memory || strokeMiss >= 2);
+    dot.style.display = visible ? '' : 'none';
+    if (e) { dot.setAttribute('cx', e.pts[0][0]); dot.setAttribute('cy', e.pts[0][1]); }
+  }
+  function ink(d, cls = 'w-ink') { return $('#inkLayer').appendChild(svgEl('path', { d, class: cls })); }
+  async function hint() {
+    if (busy || done >= exp.length) return; busy = true;
+    const p = ink(exp[done].d, 'w-hint'); placeDot(); $('#startDot').style.display = '';
+    await drawPath(p, calm() ? 1 : 300 + exp[done].len * 6);
+    setTimeout(() => { p.remove(); busy = false; placeDot(); if (memory && strokeMiss < 2) $('#startDot').style.display = 'none'; }, 600);
+  }
+  async function showAll() {
+    if (busy) return; busy = true;
+    $('#inkLayer').innerHTML = ''; done = 0; placeDot(); $('#startDot').style.display = 'none';
+    for (const e of exp) { const p = ink(e.d, 'w-demo'); await drawPath(p, calm() ? 1 : 300 + e.len * 6); }
+    await new Promise((r) => setTimeout(r, 700));
+    $('#inkLayer').innerHTML = ''; busy = false; placeDot();
+    $('#wMsg').textContent = t('Now you try. Start with stroke 1.');
+  }
+  function complete() {
+    const clean = misses === 0;
+    results[i] = { k: chars[i], ok: clean, romaji: charInfo(chars[i]).romaji || charInfo(chars[i]).meaning, misses };
+    $('#startDot').style.display = 'none';
+    $('#wDone').hidden = false; $('#wDone').textContent = clean ? 'きれい!' : 'できた!';
+    $('#wMsg').textContent = clean ? t('Perfect strokes!') : plural(misses, 'Done, with {n} retry.', 'Done, with {n} retries.'); $('#wMsg').className = 'w-msg good';
+    $('#wNext').textContent = i + 1 < chars.length ? t('Next →') : t('Finish');
+    info();
+    autoNext = setTimeout(next, clean ? 900 : 1500);
+  }
+  function next() {
+    clearTimeout(autoNext);
+    if (!results[i]) results[i] = { k: chars[i], ok: false, romaji: charInfo(chars[i]).romaji || charInfo(chars[i]).meaning, misses, skipped: true };
+    if (i + 1 < chars.length) { i++; show(); } else finish();
+  }
+  function finish() {
+    finished = true;
+    const durationMs = Date.now() - t0;
+    const clean = results.filter((r) => r.ok).length;
+    renderSummary({ title: sess.label, results, durationMs, noSave: true,
+      extraStats: [[results.length, t('Characters')], [clean, t('Clean')], [results.filter((r) => r.skipped).length, t('Skipped')]],
+      actions: [
+        ...(results.some((r) => !r.ok) ? [{ label: t('Practice {n} Missed', { n: results.filter((r) => !r.ok).length }), run: () => { pending = { ...sess, chars: results.filter((r) => !r.ok).map((r) => r.k) }; go('#/write'); } }] : []),
+        { label: t('New Round'), run: () => { pending = newWriteSession(); go('#/write'); } },
+        { label: t('Home'), run: () => go('#/home') },
+      ] });
+  }
+
+  pad.addEventListener('pointerdown', (e) => {
+    if (busy || finished || done >= exp.length || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {}
+    drawing = { id: e.pointerId, pts: [toBox(e)], el: ink('', 'w-pen') };
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (!drawing || e.pointerId !== drawing.id) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs.length ? evs : [e]) drawing.pts.push(toBox(ev));
+    drawing.el.setAttribute('d', 'M' + drawing.pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'));
+  });
+  const end = (e) => {
+    if (!drawing || e.pointerId !== drawing.id) return;
+    const { pts, el } = drawing; drawing = null;
+    if (polyLen(pts) < 2 && exp[done].len > 8) { el.remove(); return; }
+    if (matches(pts, exp[done])) {
+      el.remove(); ink(exp[done].d); done++; strokeMiss = 0;
+      $('#wMsg').className = 'w-msg'; $('#wMsg').textContent = done < exp.length ? t('Good. Stroke {n} next.', { n: done + 1 }) : '';
+      placeDot();
+      if (done === exp.length) complete();
+    } else {
+      misses++; strokeMiss++;
+      el.classList.add('w-wrong'); setTimeout(() => el.remove(), 450);
+      $('#wMsg').className = 'w-msg bad';
+      $('#wMsg').textContent = strokeMiss >= 2 ? t('Watch stroke {n}, then try again.', { n: done + 1 }) : t('Not quite. Check where stroke {n} starts and which way it goes.', { n: done + 1 });
+      if (strokeMiss >= 2) hint(); else placeDot();
+    }
+  };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+
+  $('#wHint').onclick = hint;
+  $('#wShow').onclick = showAll;
+  $('#wRestart').onclick = () => { if (!busy) { $('#inkLayer').innerHTML = ''; done = 0; strokeMiss = 0; placeDot(); $('#wMsg').className = 'w-msg'; $('#wMsg').textContent = t('Start again from stroke 1.'); } };
+  $('#wNext').onclick = next;
+  const quit = async () => { if (finished) return go('#/home'); if (!results.length || await confirmQuit(results.length)) go('#/home'); };
+  $('#quit').onclick = quit;
+  const onKey = (e) => {
+    if (document.querySelector('.modal-wrap') || finished) return;
+    if (e.key === 'Escape') quit();
+    else if (e.key === 'Enter' || e.key === 'ArrowRight') next();
+    else if (e.key.toLowerCase() === 'h') hint();
+  };
+  addEventListener('keydown', onKey);
+  cleanup = () => { removeEventListener('keydown', onKey); clearTimeout(autoNext); };
+  show();
 }
 
 // ---------------------------------------------------------------- shared session pieces
@@ -796,7 +1106,7 @@ function verdict(pct) {
   return ['だいじょうぶ', 'daijoubu', "It's okay, practice makes perfect"];
 }
 
-function renderSummary({ title, results, durationMs, extraStats = [], xpGain, study, actions, newBest, wordMode }) {
+function renderSummary({ title, results, durationMs, extraStats = [], xpGain, study, noSave, actions, newBest, wordMode }) {
   const correct = results.filter((r) => r.ok).length;
   const pct = results.length ? Math.round((correct / results.length) * 100) : 0;
   const [vJp, vRo, vEn] = verdict(pct);
@@ -814,7 +1124,7 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, st
     <div class="sum-stats">
       ${extraStats.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('')}
       <div><strong>${fmtDuration(durationMs)}</strong><span>${t('Time')}</span></div>
-      ${study ? `<div><strong>+${results.length}</strong><span>${t('Toward Daily Goal')}</span></div>` : `<div><strong>+${xpGain || 0}</strong><span>${t('XP Earned')}</span></div>`}
+      ${noSave ? '' : study ? `<div><strong>+${results.length}</strong><span>${t('Toward Daily Goal')}</span></div>` : `<div><strong>+${xpGain || 0}</strong><span>${t('XP Earned')}</span></div>`}
     </div>
     ${wordMode ? `<div class="vocab"><h3>${t('Words You Read')}</h3><ul>${results.map((r) => `<li class="${r.ok ? 'ok' : 'no'}"><span lang="ja">${r.k}</span><span>${r.romaji}</span><span class="muted">${r.emoji || ''} ${esc(r.meaning)}</span></li>`).join('')}</ul></div>`
       : missed.length ? `<div class="missed"><h3>${t('Review These')}</h3><div class="missed-grid">${missed.map((r) => `<div><span lang="ja">${r.k}</span><small>${r.romaji}</small></div>`).join('')}</div></div>`
