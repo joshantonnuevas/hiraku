@@ -1277,7 +1277,10 @@ a { font-weight: 600; text-underline-offset: 3px; }
 .seg button[aria-pressed="true"] b { color: var(--accent); }
 .seg button b { font-weight: 500; font-size: 1.45rem; }
 .seg:not(.small) button { min-height: 64px; }
-.seg.small button { padding: .45em .6em; white-space: nowrap; }
+.seg.small { flex-wrap: nowrap; }
+.seg.small button { padding: .45em .6em; white-space: nowrap; flex: 1 1 0; min-width: max-content; }
+/* two settings side by side only when both fit; otherwise they stack, so a choice never squeezes into its neighbour */
+.opt-row, .write-opts .opt-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); column-gap: var(--sp-4); }
 
 /* on/off cards: a hairline that turns into an accent ring when chosen */
 .toggle {
@@ -1522,4 +1525,21 @@ a { font-weight: 600; text-underline-offset: 3px; }
 @media (hover: none) and (pointer: coarse) {
   .seg.small button { min-height: 44px; }
   .btn.sm { min-height: 44px; }
+}
+/* small phones: the language switch lives in the account menu, so the top bar keeps 40px targets without crowding */
+@media (max-width: 400px) {
+  .topbar { gap: .4rem; }
+  .topbar-right { gap: .35rem; }
+  .topbar .lang-btn { display: none; }
+}
+@media (max-width: 360px) {
+  .setup .toggle { padding: 8px 2px; }
+  .setup .toggle span { font-size: .75rem; letter-spacing: -0.01em; }
+}
+/* dark mode: the chosen segment needs a lighter surface to stand out from its track */
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 14%, var(--surface)); box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+:root[data-theme="dark"] .seg { background: color-mix(in srgb, var(--bg) 70%, #000); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 14%, var(--surface)); box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+  :root:not([data-theme="light"]) .seg { background: color-mix(in srgb, var(--bg) 70%, #000); }
 }
