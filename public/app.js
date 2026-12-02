@@ -991,6 +991,11 @@ function charInfo(ch) {
   const h = ch.replace(/[ァ-ヶ]/g, (x) => String.fromCharCode(x.charCodeAt(0) - 0x60));
   return { reading: '', romaji: romajiOf[h] || '', meaning: '', words: [] };
 }
+// One short label per character for result tiles: romaji for kana, the first meaning for kanji.
+function shortLabel(ch) {
+  const ci = charInfo(ch);
+  return /\p{Script=Han}/u.test(ch) ? (ci.meaning || ci.romaji).split(/[,;(]/)[0].trim() : ci.romaji;
+}
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 const GRID_SVG = '<rect class="w-frame" x="1" y="1" width="107" height="107" rx="6"/><path class="w-guide" d="M54.5 4 V105 M4 54.5 H105"/>';
@@ -1152,7 +1157,7 @@ async function runWriting(sess) {
   }
   function complete() {
     const clean = misses === 0;
-    results[i] = { k: chars[i], ok: clean, romaji: charInfo(chars[i]).romaji || charInfo(chars[i]).meaning, misses };
+    results[i] = { k: chars[i], ok: clean, romaji: shortLabel(chars[i]), misses };
     $('#startDot').style.display = 'none';
     $('#wDone').hidden = false; $('#wDone').textContent = clean ? 'きれい!' : 'できた!';
     $('#wMsg').textContent = clean ? t('Perfect strokes!') : plural(misses, 'Done, with {n} retry.', 'Done, with {n} retries.'); $('#wMsg').className = 'w-msg good';
@@ -1162,7 +1167,7 @@ async function runWriting(sess) {
   }
   function next() {
     clearTimeout(autoNext);
-    if (!results[i]) results[i] = { k: chars[i], ok: false, romaji: charInfo(chars[i]).romaji || charInfo(chars[i]).meaning, misses, skipped: true };
+    if (!results[i]) results[i] = { k: chars[i], ok: false, romaji: shortLabel(chars[i]), misses, skipped: true };
     if (i + 1 < chars.length) { i++; show(); } else finish();
   }
   function finish() {

@@ -333,9 +333,10 @@ button { font: inherit; color: inherit; }
 .missed, .vocab { width: 100%; text-align: left; }
 .missed h3, .vocab h3 { font-size: 1rem; margin-bottom: .6rem; }
 .missed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
-.missed-grid div { display: grid; justify-items: center; background: var(--bad-soft); border-radius: 12px; padding: 8px 4px; }
-.missed-grid span { font-size: 1.7rem; font-weight: 600; }
-.missed-grid small { font-weight: 700; color: var(--bad); }
+.missed-grid { grid-auto-rows: 1fr; }
+.missed-grid div { display: grid; grid-template-rows: auto auto; align-content: start; justify-items: center; align-items: center; gap: 2px; background: var(--bad-soft); border-radius: 12px; padding: 8px 4px; min-width: 0; }
+.missed-grid span { font-size: 1.7rem; font-weight: 600; line-height: 1.25; }
+.missed-grid small { font-weight: 700; color: var(--bad); font-size: .78rem; line-height: 1.2; text-align: center; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .vocab ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .vocab li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--good); }
 .vocab li.no { border-left-color: var(--bad); }
@@ -1150,3 +1151,20 @@ kbd { display: inline-flex; align-items: center; line-height: 1.35; }
 .so-pill { padding: .2em .75em; border-radius: 999px; font-weight: 700; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); }
 .so-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-width: 380px) { .so-modal { padding: 18px; } }
+
+/* scrollbars: slim rounded pill in the theme color, on a clear track */
+:root { --sb-thumb: color-mix(in srgb, var(--accent) 60%, transparent); --sb-thumb-hot: color-mix(in srgb, var(--accent) 85%, transparent); }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sb-thumb); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-height: 40px; }
+::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hot); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:active { background: var(--accent); background-clip: padding-box; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+/* panels that scroll on their own (chat, heatmap, popups) get a thinner one */
+:not(html):not(body)::-webkit-scrollbar { width: 9px; height: 9px; }
+:not(html):not(body)::-webkit-scrollbar-thumb { border-width: 2px; min-height: 28px; }
+/* Firefox (and browsers without the -webkit- styling) */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: var(--sb-thumb-hot) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) transparent; }
+}
