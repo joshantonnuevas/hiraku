@@ -81,6 +81,22 @@ document.addEventListener('keydown', hideTip, true);
 // ---------------------------------------------------------------- light / dark theme
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const effectiveTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+// Line icons drawn on a 24px grid, used in place of emoji so the interface reads calm and consistent.
+const ICON_PATHS = {
+  book: '<path d="M2 4.5h6a4 4 0 0 1 4 4V21a3 3 0 0 0-3-3H2z"/><path d="M22 4.5h-6a4 4 0 0 0-4 4V21a3 3 0 0 1 3-3h7z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  flame: '<path d="M12 22c3.9 0 7-2.8 7-6.8 0-3.3-2-5.6-3.6-7.4-.3 2.3-1.5 3.6-2.9 3.6.4-3.1-.9-6.4-4-8.4.2 3.4-3.5 6.2-3.5 11.1C5 19.2 8.1 22 12 22z"/>',
+  bulb: '<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8h6c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5z"/>',
+  logout: '<path d="M15 3.5h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-3M10 16.5 14.5 12 10 7.5M14.5 12H3.5"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>',
+  cards: '<rect x="3" y="6" width="12" height="15" rx="2.5"/><path d="M8.5 3H19a2 2 0 0 1 2 2v12"/>',
+  bolt: '<path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5z"/>',
+  eye: '<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const icon = (name, size = 18) => `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>`;
 const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
@@ -167,7 +183,7 @@ darkQuery.addEventListener?.('change', syncTheme);
 function langButton(extra = '') {
   const ja = lang === 'ja';
   const label = ja ? 'Switch to English' : '日本語に切り替え';
-  return `<button type="button" class="lang-btn ${extra}" data-lang-toggle aria-label="${label}" data-tip="${label}"><span aria-hidden="true">🌐</span><b>${ja ? 'EN' : '日本語'}</b></button>`;
+  return `<button type="button" class="lang-btn ${extra}" data-lang-toggle aria-label="${label}" data-tip="${label}"><span aria-hidden="true">${icon('globe')}</span><b>${ja ? 'EN' : '日本語'}</b></button>`;
 }
 function applyLang(v) {
   if (v === lang) return;
@@ -206,7 +222,7 @@ const TIPS = [
   ['Same sounds, two shapes', 'Every hiragana has a katakana twin with the same sound. Learning them in pairs (か/カ, き/キ) halves the work.'],
 ];
 const tipOfDay = () => TIPS[Math.floor(seeded('tip' + dateKey())() * TIPS.length)];
-const tipCard = ([title, body], eyebrow = t('Tip')) => `<div class="panel tip-card"><p class="eyebrow">💡 ${eyebrow}</p><h3>${esc(t(title))}</h3><p class="muted">${esc(t(body))}</p></div>`;
+const tipCard = ([title, body], eyebrow = t('Tip')) => `<div class="panel tip-card"><p class="eyebrow">${icon('bulb', 15)}${eyebrow}</p><h3>${esc(t(title))}</h3><p class="muted">${esc(t(body))}</p></div>`;
 
 function weekBars(activity, goal) {
   const days = [...Array(7)].map((_, i) => addDays(new Date(), i - 6));
@@ -356,23 +372,23 @@ function topbar(active) {
   return `${be.kind === 'demo' ? `<div class="demo-banner">${t('Demo mode · progress is saved in this browser only')}</div>` : ''}<header class="topbar">
     <a class="brand" href="#/home"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"><span>Hiraku</span></a>
     <nav class="nav">
-      <a href="#/home" class="${active === 'home' ? 'active' : ''}" aria-label="${t('Learn')}"><span class="nav-ico" aria-hidden="true">📚</span><span class="nav-txt">${t('Learn')}</span></a>
-      <a href="#/profile" class="${active === 'profile' ? 'active' : ''}" aria-label="${t('Profile')}"><span class="nav-ico" aria-hidden="true">👤</span><span class="nav-txt">${t('Profile')}</span></a>
+      <a href="#/home" class="${active === 'home' ? 'active' : ''}" aria-label="${t('Learn')}"><span class="nav-ico">${icon('book', 20)}</span><span class="nav-txt">${t('Learn')}</span></a>
+      <a href="#/profile" class="${active === 'profile' ? 'active' : ''}" aria-label="${t('Profile')}"><span class="nav-ico">${icon('user', 20)}</span><span class="nav-txt">${t('Profile')}</span></a>
     </nav>
     <div class="topbar-right">
       ${langButton()}
       ${paletteButton()}${themeButton()}
-      <span class="chip streak-chip ${s.practicedToday ? 'lit' : ''}" data-tip="${t(s.practicedToday ? 'You practiced today' : 'Practice today to keep your streak')}">🔥 ${s.current}</span>
+      <span class="chip streak-chip ${s.practicedToday ? 'lit' : ''}" data-tip="${t(s.practicedToday ? 'You practiced today' : 'Practice today to keep your streak')}">${icon('flame', 16)}${s.current}</span>
       <div class="user-menu">
         <button type="button" class="avatar-link" id="userMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="${t('Account menu')}">${avatar(me, 'sm')}</button>
         <div class="menu" id="userMenu" role="menu" hidden>
           <div class="menu-head">${avatar(me, 'sm')}<div><strong>${esc(me.displayName)}</strong><span>@${esc(me.username)}${me.email ? ` · ${esc(me.email)}` : ''}</span></div></div>
-          <a role="menuitem" href="#/profile" data-menu-close><span aria-hidden="true">👤</span>${t('View Profile')}</a>
-          <a role="menuitem" href="#/profile" data-menu-settings><span aria-hidden="true">⚙️</span>${t('Settings')}</a>
-          <a role="menuitem" href="#/home" data-menu-close><span aria-hidden="true">📚</span>${t('Practice')}</a>
-          <button type="button" role="menuitem" data-lang-toggle><span aria-hidden="true">🌐</span>${lang === 'ja' ? 'English' : '日本語'}</button>
+          <a role="menuitem" href="#/profile" data-menu-close>${icon('user')}${t('View Profile')}</a>
+          <a role="menuitem" href="#/profile" data-menu-settings>${icon('settings')}${t('Settings')}</a>
+          <a role="menuitem" href="#/home" data-menu-close>${icon('book')}${t('Practice')}</a>
+          <button type="button" role="menuitem" data-lang-toggle>${icon('globe')}${lang === 'ja' ? 'English' : '日本語'}</button>
           <hr>
-          <button type="button" role="menuitem" class="danger-item" data-logout><span aria-hidden="true">↪</span>${t('Log Out')}</button>
+          <button type="button" role="menuitem" class="danger-item" data-logout>${icon('logout')}${t('Log Out')}</button>
         </div>
       </div>
     </div>
@@ -424,9 +440,9 @@ function renderAuth(mode) {
         <p class="jp">${t('ひらく — to open')}</p>
         <p class="lead">${t('Open the door to Japanese. Learn hiragana, katakana and N5 kanji, and read your first real words.')}</p>
         <ul class="auth-points">
-          <li><span>🃏</span>${t('Flashcards for every kana and 80 N5 kanji')}</li>
-          <li><span>⚡</span>${t('Reading challenges and a fresh daily set')}</li>
-          <li><span>🔥</span>${t('Streaks and progress that keep you going')}</li>
+          <li><span>${icon('cards', 20)}</span>${t('Flashcards for every kana and 80 N5 kanji')}</li>
+          <li><span>${icon('bolt', 20)}</span>${t('Reading challenges and a fresh daily set')}</li>
+          <li><span>${icon('flame', 20)}</span>${t('Streaks and progress that keep you going')}</li>
         </ul>
       </div>
     </aside>
@@ -445,7 +461,7 @@ function renderAuth(mode) {
           <label class="field"><span>${t('Display Name')} <em>${t('(optional)')}</em></span><input name="displayName" maxlength="40" placeholder="${t('Enter your name')}"></label>
         </div>`}
         <label class="field"><span>${t('Password')}</span>
-          <div class="pw"><input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" required ${login ? '' : 'minlength="8"'} placeholder="${t(login ? 'Enter your password' : 'Create a password (8+ characters)')}"><button type="button" class="pw-toggle" aria-label="${t('Show password')}">👁</button></div>
+          <div class="pw"><input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" required ${login ? '' : 'minlength="8"'} placeholder="${t(login ? 'Enter your password' : 'Create a password (8+ characters)')}"><button type="button" class="pw-toggle" aria-label="${t('Show password')}">${icon('eye', 20)}</button></div>
         </label>
         ${login ? '' : `<label class="field"><span>${t('Confirm Password')}</span><input name="confirm" type="password" autocomplete="new-password" required placeholder="${t('Re-enter your password')}"></label>`}
         <p class="form-error" id="authError" role="alert"></p>
@@ -579,13 +595,13 @@ function renderHome() {
   const R = 44, C = 2 * Math.PI * R;
 
   app.innerHTML = `${topbar('home')}
-  <main class="page">
+  <main class="page home">
     <section class="hero">
       <div class="hero-text">
         <p class="eyebrow"><span lang="ja">${gJp}</span> · ${gRo}</p>
         <h1>${t('{greet}, {name}', { greet: t(gEn), name: esc(me.displayName) })}</h1>
         <p class="lead">${sub}</p>
-        <div class="hero-tip"><span class="ht-icon" aria-hidden="true">💡</span><div><strong>${t('Tip of the Day')} · ${esc(t(tipOfDay()[0]))}</strong><p>${esc(t(tipOfDay()[1]))}</p></div></div>
+        <div class="hero-tip"><span class="ht-icon">${icon('bulb', 18)}</span><div><strong>${t('Tip of the Day')} · ${esc(t(tipOfDay()[0]))}</strong><p>${esc(t(tipOfDay()[1]))}</p></div></div>
       </div>
       <div class="hero-stats">
         <div class="goal-ring" data-tip="${t('{n} of {goal} reviews today', { n: todayCount, goal: me.dailyGoal })}">
@@ -593,14 +609,20 @@ function renderHome() {
           <div><strong>${todayCount}</strong><span>${t('/ {n} today', { n: me.dailyGoal })}</span></div>
         </div>
         <div class="mini-stats">
-          <div><span class="big">🔥 ${s.current}</span><span>${t('Day Streak')}</span></div>
+          <div><span class="big">${icon('flame', 20)}${s.current}</span><span>${t('Day Streak')}</span></div>
           <div><span class="big">Lv ${lv.n}</span><span>${levelTitle(lv.n)}</span><div class="bar"><i style="width:${(lv.into / lv.need) * 100}%"></i></div></div>
         </div>
       </div>
     </section>
 
     <section class="home-grid">
-      <div class="panel setup">
+      <div class="panel practice">
+        <div class="ptabs" role="tablist" aria-label="${t('Practice')}">
+          <button type="button" role="tab" id="pt-cards" aria-controls="pp-cards" data-tab="cards"><b lang="ja" aria-hidden="true">あ</b>${t('Kana')}</button>
+          <button type="button" role="tab" id="pt-kanji" aria-controls="pp-kanji" data-tab="kanji"><b lang="ja" aria-hidden="true">漢</b>${t('Kanji')}</button>
+          <button type="button" role="tab" id="pt-write" aria-controls="pp-write" data-tab="write"><b lang="ja" aria-hidden="true">書</b>${t('Writing')}</button>
+        </div>
+        <div class="ptab setup" role="tabpanel" id="pp-cards" aria-labelledby="pt-cards" data-tab="cards">
         <div class="panel-head"><h2>${t('Flashcards')}</h2><span class="muted" id="deckCount"></span></div>
         <div class="opt"><span class="opt-label">${t('Characters')}</span>
           <div class="seg" data-key="script">
@@ -625,29 +647,12 @@ function renderHome() {
           </div>
         </div>
         <div class="opt"><span class="opt-label">${t('Answer Style')}</span>
-          <div class="seg small" data-key="mode"><button data-v="type">${t('⌨️ Type the Reading')}</button><button data-v="flip">${esc(t('🃏 Flip & Self-Check'))}</button></div>
+          <div class="seg small" data-key="mode"><button data-v="type">${icon('keyboard')}${t('Type the Reading')}</button><button data-v="flip">${icon('cards')}${esc(t('Flip & Self-Check'))}</button></div>
         </div>
         <div class="deck-preview" id="deckPreview" aria-hidden="true"></div>
         <button class="btn primary lg block" id="startCards">${t('Start Flashcards →')}</button>
-      </div>
-
-      <div class="side-col">
-        <div class="panel wotd">
-          <p class="eyebrow">${t('Word of the Day')}</p>
-          <div class="wotd-word" lang="ja">${wotd[0]}</div>
-          <details><summary>${t('Reveal Reading')}</summary><p><strong>${kanaToRomaji(wotd[0])}</strong> · ${esc(wotd[1])} ${wotd[2]}</p></details>
         </div>
-        <div class="panel weak">
-          <p class="eyebrow">${t('Trouble Spots')}</p>
-          ${weak.length ? `<div class="weak-kana">${weak.map((k) => `<span lang="ja" data-tip="${t('{n}% correct', { n: (me.kanaStats[k].c / me.kanaStats[k].s * 100).toFixed(0) })}">${k}</span>`).join('')}</div>
-            <button class="btn ghost block" id="drillWeak">${t('Drill These {n}', { n: weak.length })}</button>`
-          : `<p class="muted small">${t('Kana you keep missing will show up here so you can drill them. Nothing yet — nice!')}</p>`}
-        </div>
-        ${weekBars(me.activity, me.dailyGoal)}
-      </div>
-    </section>
-
-    <section class="panel kanji-setup">
+        <div class="ptab kanji-setup" role="tabpanel" id="pp-kanji" aria-labelledby="pt-kanji" data-tab="kanji">
       <div class="panel-head"><div><h2>${t('N5 Kanji Vocabulary')} <span class="kanji-jp" lang="ja">漢字</span></h2><p class="muted small">${t('Real JLPT N5 words. Read the kanji, then type its reading or its meaning.')}</p></div><span class="muted" id="kanjiCount"></span></div>
       <div class="kanji-body">
         <div class="opt"><span class="opt-label">${t('Topics')}</span>
@@ -669,9 +674,8 @@ function renderHome() {
           <button class="btn primary lg block" id="startKanji">${t('Start Kanji Flashcards →')}</button>
         </div>
       </div>
-    </section>
-
-    <section class="panel write-setup">
+        </div>
+        <div class="ptab write-setup" role="tabpanel" id="pp-write" aria-labelledby="pt-write" data-tab="write">
       <div class="panel-head"><div><h2>${t('Writing Practice')}${lang === 'ja' ? '' : ' <span class="kanji-jp" lang="ja">書き方</span>'}</h2><p class="muted small">${t('Draw each character stroke by stroke, in the right order. Study only, no XP.')}</p></div><span class="muted" id="writeCount"></span></div>
       <div class="write-body">
         <div class="write-opts">
@@ -694,9 +698,26 @@ function renderHome() {
         </div>
         <div class="write-demo"><svg id="writeDemo" viewBox="0 0 109 109" aria-hidden="true"></svg><p class="muted small" id="writeDemoCap"></p></div>
       </div>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="panel wotd">
+          <p class="eyebrow">${t('Word of the Day')}</p>
+          <div class="wotd-word" lang="ja">${wotd[0]}</div>
+          <details><summary>${t('Reveal Reading')}</summary><p><strong>${kanaToRomaji(wotd[0])}</strong> · ${esc(wotd[1])} ${wotd[2]}</p></details>
+        </div>
+        <div class="panel weak">
+          <p class="eyebrow">${t('Trouble Spots')}</p>
+          ${weak.length ? `<div class="weak-kana">${weak.map((k) => `<span lang="ja" data-tip="${t('{n}% correct', { n: (me.kanaStats[k].c / me.kanaStats[k].s * 100).toFixed(0) })}">${k}</span>`).join('')}</div>
+            <button class="btn ghost block" id="drillWeak">${t('Drill These {n}', { n: weak.length })}</button>`
+          : `<p class="muted small">${t('Kana you keep missing will show up here so you can drill them. Nothing yet — nice!')}</p>`}
+        </div>
+        ${weekBars(me.activity, me.dailyGoal)}
+      </div>
     </section>
 
-    <section>
+    <section class="challenges-sec">
       <div class="section-head"><h2>${t('Reading Challenges')}</h2><p class="muted">${t('Read the word, type it in romaji or kana. Challenges earn XP.')}</p></div>
       <div class="challenges">
         ${Object.entries(CHALLENGES).map(([id, c]) => {
@@ -704,9 +725,8 @@ function renderHome() {
           const badge = id === 'daily' ? (dailyDone ? `<span class="badge done">${t('✓ Done Today')}</span>` : `<span class="badge new">${t('New')}</span>`)
             : best ? `<span class="badge">${t(id === 'sprint' ? 'Best {n} words' : 'Best {n} pts', { n: best })}</span>` : '';
           return `<a class="challenge ${c.cls}" href="#/challenge/${id}">
-            <span class="ch-jp" lang="ja" aria-hidden="true">${c.jp}</span>
-            ${badge}
-            <h3>${t(c.name)}</h3><p>${t(c.desc)}</p><span class="ch-go">${t('Play →')}</span>
+            <span class="ch-top"><span class="ch-jp" lang="ja" aria-hidden="true">${c.jp}</span>${badge}</span>
+            <h3>${t(c.name)}</h3><p>${t(c.desc)}</p><span class="ch-go">${t('Play')}${icon('arrow', 16)}</span>
           </a>`;
         }).join('')}
       </div>
@@ -720,6 +740,23 @@ function renderHome() {
       <div id="board">${boardHtml(boardCache[boardPeriod])}</div>
     </section>
   </main>`;
+
+  // Practice tabs: one setup at a time, remembered between visits.
+  const tabs = $$('.ptabs [role=tab]');
+  const showTab = (id, focus) => {
+    if (!tabs.some((b) => b.dataset.tab === id)) id = 'cards';
+    tabs.forEach((b) => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    $$('.practice .ptab').forEach((p) => { p.hidden = p.dataset.tab !== id; });
+    store.set('hiraku-practice-tab', id);
+  };
+  tabs.forEach((b, n) => {
+    b.onclick = () => showTab(b.dataset.tab);
+    b.onkeydown = (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      e.preventDefault(); showTab(tabs[(n + d + tabs.length) % tabs.length].dataset.tab, true);
+    };
+  });
+  showTab(store.get('hiraku-practice-tab', 'cards'));
 
   const sync = () => {
     $$('.seg[data-key]').forEach((seg) => $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(String(config[seg.dataset.key]) === b.dataset.v))));
@@ -1439,7 +1476,7 @@ async function runFlashcards(sess) {
     const wrap = card.parentElement; wrap.classList.remove('enter'); void wrap.offsetWidth; wrap.classList.add('enter');
     $('#tag').textContent = c.script === 'kanji' ? '漢字' : c.script === 'katakana' ? 'カタカナ' : 'ひらがな';
     $('#kana').textContent = c.kana; $('#kanaBack').textContent = c.kana;
-    $('#kanaBack').classList.toggle('kanji-back', c.script === 'kanji');
+    $('#kanaBack').classList.toggle('kanji-back', c.script === 'kanji'); card.classList.toggle('is-kanji', c.script === 'kanji');
     $('#readingBack').textContent = c.script === 'kanji' ? c.readings.join(' / ') : '';
     $('#kana').classList.toggle('long', c.kana.length === 2);
     $('#kana').classList.toggle('xlong', c.kana.length > 2);
@@ -1754,7 +1791,7 @@ function renderProfile() {
       <div class="settings-nav">
         <h2>${t('Settings')}</h2>
         <div class="tabs vertical" id="setTabs">
-          ${[['profile', '👤 Profile'], ['password', '🔑 Password'], ['look', '🎨 Appearance'], ['danger', '🚪 Account']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'active' : ''}">${t(l)}</button>`).join('')}
+          ${[['profile', '👤 Profile'], ['password', '🔑 Password'], ['look', '🎨 Appearance'], ['danger', '🚪 Account']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'active' : ''}">${t(l).replace(/^\S+\s+/u, '')}</button>`).join('')}
         </div>
       </div>
       <div class="settings-body">
