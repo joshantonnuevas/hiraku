@@ -95,6 +95,8 @@ const ICON_PATHS = {
   bolt: '<path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5z"/>',
   eye: '<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2.5h6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
+  pencil: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>',
 };
 const icon = (name, size = 18) => `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>`;
 const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -490,7 +492,7 @@ function renderAuth(mode) {
         const r = await be.signUp(body);
         if (r.needsConfirmation) {
           try { me = await be.signIn(body); welcomeIntro(me.displayName, await be.firstLogin().catch(() => true)); return go('#/home'); } catch {}
-          form.innerHTML = `<h1>${t('📬 Check Your Email')}</h1><p>${t('We sent a confirmation link to {email}. Click it, then come back and log in.', { email: `<strong>${esc(body.email)}</strong>` })}</p><a class="btn primary block lg" href="#/login">${t('Go to Log In')}</a>`;
+          form.innerHTML = `<h1>${t('Check Your Email')}</h1><p>${t('We sent a confirmation link to {email}. Click it, then come back and log in.', { email: `<strong>${esc(body.email)}</strong>` })}</p><a class="btn primary block lg" href="#/login">${t('Go to Log In')}</a>`;
           return;
         }
         me = r.user;
@@ -548,11 +550,10 @@ function allWords() { return [...HIRAGANA_WORDS.map((w) => [...w, 'hiragana']), 
 // ---------------------------------------------------------------- leaderboard
 const boardCache = {};
 let boardPeriod = store.get('hiraku-board', 'week') === 'all' ? 'all' : 'week';
-const MEDALS = ['🥇', '🥈', '🥉'];
 function boardRow(r, top) {
   const who = { avatar: r.avatar, displayName: r.name || r.username, username: r.username || '?' };
   return `<li class="${top ? 'podium' : ''} ${r.me ? 'me' : ''}">
-    <span class="b-rank">${top && r.rank <= 3 ? MEDALS[r.rank - 1] : r.rank}</span>${avatar(who, 'sm')}
+    <span class="b-rank${top && r.rank <= 3 ? ` r${r.rank}` : ''}">${r.rank}</span>${avatar(who, 'sm')}
     <span class="b-name"><strong><span>${esc(who.displayName)}</span>${r.me ? ` <em>${t('You')}</em>` : ''}</strong><small>Lv ${level(r.xp).n} · @${esc(r.username)}</small></span>
     <span class="b-pts">${Number(r.pts).toLocaleString()}<small>XP</small></span></li>`;
 }
@@ -705,7 +706,7 @@ function renderHome() {
         <div class="panel wotd">
           <p class="eyebrow">${t('Word of the Day')}</p>
           <div class="wotd-word" lang="ja">${wotd[0]}</div>
-          <details><summary>${t('Reveal Reading')}</summary><p><strong>${kanaToRomaji(wotd[0])}</strong> · ${esc(wotd[1])} ${wotd[2]}</p></details>
+          <details><summary>${t('Reveal Reading')}</summary><p><strong>${kanaToRomaji(wotd[0])}</strong> · ${esc(wotd[1])}</p></details>
         </div>
         <div class="panel weak">
           <p class="eyebrow">${t('Trouble Spots')}</p>
@@ -852,7 +853,17 @@ function chatShow(visible) {
 }
 const REPLY_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>';
 const SMILE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>';
-const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎉'];
+const CHAT_REACTIONS = ['\u{1F44D}', '\u2764\uFE0F', '\u{1F602}', '\u{1F62E}', '\u{1F622}', '\u{1F389}']; // stored values, drawn as line icons
+const REACT_META = {
+  '\u{1F44D}': ['Like', '<path d="M7 10.5V20H4.5a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1zM7 10.5l3.6-6.6a1.8 1.8 0 0 1 3.3 1.3L13 9.5h5.4a2 2 0 0 1 2 2.4l-1.4 6.5a2 2 0 0 1-2 1.6H7"/>'],
+  '\u2764\uFE0F': ['Love', '<path d="M12 20s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>'],
+  '\u{1F602}': ['Haha', '<circle cx="12" cy="12" r="9"/><path d="M8 13.5c.9 2 2.3 3 4 3s3.1-1 4-3zM8.2 9.8l1.6-.9M15.8 9.8l-1.6-.9"/>'],
+  '\u{1F62E}': ['Wow', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="15.2" r="2.2"/><path d="M9 9.5h.01M15 9.5h.01"/>'],
+  '\u{1F622}': ['Sad', '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.2c.9-1.3 2-1.9 3.5-1.9s2.6.6 3.5 1.9M9 10h.01M15 10h.01"/>'],
+  '\u{1F389}': ['Celebrate', '<path d="M4 20l3.2-10.4 7.2 7.2z"/><path d="M13 4.5v2M18.5 9.5h2M16.5 5.5l-1.5 1.5M19 3.5l.01.01M20.5 14.5l.01.01"/>'],
+};
+const reactIcon = (e) => `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(REACT_META[e] || REACT_META['\u{1F44D}'])[1]}</svg>`;
+const reactName = (e) => t((REACT_META[e] || ['Like'])[0]);
 function chatMount() {
   const fab = document.createElement('button');
   fab.className = 'chat-fab'; fab.type = 'button'; fab.innerHTML = `${CHAT_ICON}<span class="chat-badge" hidden></span>`;
@@ -887,9 +898,9 @@ function chatMount() {
       return t('{a} and {n} others', { a: n.slice(0, 2).join(', '), n: n.length - 2 }); };
     const shown = CHAT_REACTIONS.filter((e) => counts.has(e));
     box.innerHTML = shown.map((e) => { const c = counts.get(e), w = esc(who(c));
-      return `<button type="button" class="chat-react${c.mine ? ' on' : ''}" data-emoji="${e}" data-who="${w}" aria-pressed="${c.mine}" aria-label="${e} ${w}">${e}<b>${c.n}</b></button>`; }).join('');
+      return `<button type="button" class="chat-react${c.mine ? ' on' : ''}" data-emoji="${e}" data-who="${w}" aria-pressed="${c.mine}" aria-label="${reactName(e)} ${w}">${reactIcon(e)}<b>${c.n}</b></button>`; }).join('');
     box.hidden = !counts.size;
-    $('.chat-who', li).innerHTML = shown.map((e) => `<span>${e} ${esc(who(counts.get(e)))}</span>`).join('');
+    $('.chat-who', li).innerHTML = shown.map((e) => `<span>${reactIcon(e)} ${esc(who(counts.get(e)))}</span>`).join('');
   };
   const setReact = ({ mid, uid, emoji, name, on }) => {
     const m = chat.msgs.get(mid); if (!m) return;
@@ -928,7 +939,7 @@ function chatMount() {
           <div class="chat-meta"><b>${mine ? t('You') : esc(m.name)}</b><time>${esc(time(m.at))}</time></div>${m.reply ? '<button type="button" class="chat-quote"><b></b><span></span></button>' : ''}<p></p></div>
         <div class="chat-reacts" hidden></div>
         <div class="chat-who"></div>
-        <div class="chat-actions">${CHAT_REACTIONS.map((e) => `<button type="button" class="chat-pick" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('')}
+        <div class="chat-actions">${CHAT_REACTIONS.map((e) => `<button type="button" class="chat-pick" data-emoji="${e}" aria-label="${reactName(e)}" data-tip="${reactName(e)}">${reactIcon(e)}</button>`).join('')}
           <button type="button" class="chat-reply-btn">${REPLY_ICON}<span>${t('Reply')}</span></button></div>
       </div>
       <button type="button" class="chat-more" aria-label="${t('React or Reply')}" tabindex="-1">${SMILE_ICON}</button>`;
@@ -1392,7 +1403,7 @@ async function saveProgress(run) {
   try {
     const r = await run.finish();
     const before = level(me.xp).n; me = r.user;
-    if (level(me.xp).n > before) toast(t('Level up! You reached level {n} 🎉', { n: level(me.xp).n }), 'good');
+    if (level(me.xp).n > before) toast(t('Level up! You reached level {n}', { n: level(me.xp).n }), 'good');
     return r;
   } catch (e) { if (reloadIfOutdated(e)) return { xpGain: 0 }; toast(/Rate Limited/i.test(e.message) ? t('Rate Limited. Please try again later.') : t('Could not save progress: {msg}', { msg: t(e.message) }), 'bad'); return { xpGain: 0 }; }
 }
@@ -1418,16 +1429,16 @@ function renderSummary({ title, results, durationMs, extraStats = [], xpGain, st
     </div>
     <h2><span lang="ja">${vJp}</span> <small>${vRo}</small></h2>
     <p class="muted">${t('{verdict} {title} complete.', { verdict: t(vEn), title: esc(title) })}</p>
-    ${newBest ? `<p class="badge best">${t('🏆 New personal best!')}</p>` : ''}
+    ${newBest ? `<p class="badge best">${t('New personal best!')}</p>` : ''}
     ${study ? `<p class="muted small study-note">${t('Flashcards are for practice, so they give no XP. Earn XP and climb the leaderboard in the Reading Challenges.')}</p>` : ''}
     <div class="sum-stats">
       ${extraStats.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('')}
       <div><strong>${fmtDuration(durationMs)}</strong><span>${t('Time')}</span></div>
       ${noSave ? '' : study ? `<div><strong>+${results.length}</strong><span>${t('Toward Daily Goal')}</span></div>` : `<div><strong>+${xpGain || 0}</strong><span>${t('XP Earned')}</span></div>`}
     </div>
-    ${wordMode ? `<div class="vocab"><h3>${t('Words You Read')}</h3><ul>${results.map((r) => `<li class="${r.ok ? 'ok' : 'no'}"><span lang="ja">${r.k}</span><span>${r.romaji}</span><span class="muted">${r.emoji || ''} ${esc(r.meaning)}</span></li>`).join('')}</ul></div>`
+    ${wordMode ? `<div class="vocab"><h3>${t('Words You Read')}</h3><ul>${results.map((r) => `<li class="${r.ok ? 'ok' : 'no'}"><span lang="ja">${r.k}</span><span>${r.romaji}</span><span class="muted">${esc(r.meaning)}</span></li>`).join('')}</ul></div>`
       : missed.length ? `<div class="missed"><h3>${t('Review These')}</h3><div class="missed-grid">${missed.map((r) => `<div><span lang="ja">${r.k}</span><small>${r.romaji}</small></div>`).join('')}</div></div>`
-      : `<p class="muted">${t("You didn't miss a single one. 🎯")}</p>`}
+      : `<p class="muted">${t("You didn't miss a single one.")}</p>`}
     <div class="sum-actions">${actions.map((a, i) => `<button class="btn ${i === 0 ? 'primary' : 'ghost'}" data-a="${i}">${a.label}</button>`).join('')}</div>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const f = $('.sum-ring .fill'); if (f) f.style.strokeDashoffset = 'var(--off)'; }));
@@ -1491,8 +1502,8 @@ async function runFlashcards(sess) {
     stopTimer = startTimer(timer, $('#timer'), () => timeUp());
   }
   function timeUp() {
-    if (typing) answer(false, t("⏱ time's up"));
-    else { flip(); grade(false, t("⏱ time's up")); }
+    if (typing) answer(false, t("Time's up"));
+    else { flip(); grade(false, t("Time's up")); }
   }
   function flip() { card.classList.add('flipped'); if (mode === 'flip') { $('#grade').hidden = false; $('#flipBtn').hidden = true; } }
   function record(ok, sent) {
@@ -1501,7 +1512,7 @@ async function runFlashcards(sess) {
     results.push({ k: c.kana, ok, romaji: c.romaji, meaning: c.meaning }); updateLiveSide(results);
     combo = ok ? combo + 1 : 0; bestCombo = Math.max(bestCombo, combo);
     const cb = $('#combo');
-    cb.textContent = combo >= 3 ? t('{n} in a row 🔥', { n: combo }) : ''; cb.classList.remove('pop'); void cb.offsetWidth; if (combo >= 3) cb.classList.add('pop');
+    cb.textContent = combo >= 3 ? t('{n} in a row', { n: combo }) : ''; cb.classList.remove('pop'); void cb.offsetWidth; if (combo >= 3) cb.classList.add('pop');
   }
   function answer(ok, given, sent = '') {
     if (waiting) return; waiting = true; stopTimer();
@@ -1590,7 +1601,7 @@ async function runChallenge(id) {
     </div>
     <div class="timer" id="timer" hidden><i></i></div>
     <form id="ansForm" class="ans-form" autocomplete="off"><input id="ans" class="ans-input" placeholder="${t('Type in romaji or kana')}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('Your answer in romaji or kana')}"><button class="btn primary">${t('Check')}</button></form>
-    <div class="row-actions">${sprint ? `<button class="link-btn" id="skip">${t('Skip →')}</button>` : `<button class="link-btn" id="hintBtn">${t('💡 Hint (−3)')}</button><button class="link-btn" id="skip">${t('Give Up')}</button>`}<span class="muted small" id="note"></span></div>`;
+    <div class="row-actions">${sprint ? `<button class="link-btn" id="skip">${t('Skip →')}</button>` : `<button class="link-btn" id="hintBtn">${t('Hint (−3)')}</button><button class="link-btn" id="skip">${t('Give Up')}</button>`}<span class="muted small" id="note"></span></div>`;
   let i = 0, score = 0, hints = 0, waiting = false, wordStart = 0, autoNext, stopTimer = () => {};
   const results = []; const t0 = Date.now();
   const wcard = $('#wcard'), input = $('#ans');
@@ -1623,7 +1634,7 @@ async function runChallenge(id) {
     results.push({ ...w, ok }); updateLiveSide(results);
     wcard.classList.add(ok ? 'right' : 'wrong');
     $$('#reveal span').forEach((s) => s.classList.add('shown'));
-    $('#meaning').textContent = `${w.emoji} ${w.meaning}`.trim();
+    $('#meaning').textContent = w.meaning;
     $('#note').textContent = ok ? (sprint ? '' : t('+{n} pts', { n: pts })) : given ? t('You typed “{v}” · Press Enter', { v: given }) : t('Press Enter to continue');
     if (sprint) { $('#counter').textContent = t('{n} read', { n: results.filter((r) => r.ok).length }); autoNext = setTimeout(next, ok ? 450 : 1100); }
     else if (ok) autoNext = setTimeout(next, 1100);
@@ -1731,7 +1742,7 @@ function renderProfile() {
     <section class="panel profile-head">
       <div class="avatar-edit">
         ${avatar(u, 'xl')}
-        <label class="avatar-btn" data-tip="${t('Change Photo')}">📷<input type="file" id="photo" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <label class="avatar-btn" data-tip="${t('Change Photo')}" aria-label="${t('Change Photo')}">${icon('camera', 18)}<input type="file" id="photo" accept="image/png,image/jpeg,image/webp" hidden></label>
       </div>
       <div class="who">
         <h1>${esc(u.displayName)}</h1>
@@ -1779,7 +1790,7 @@ function renderProfile() {
       <div class="panel">
         <div class="panel-head"><h2>${t('Recent Sessions')}</h2></div>
         ${u.history.length ? `<ul class="history">${u.history.slice(0, 5).map((h) => `<li>
-          <span class="h-icon">${h.mode === 'challenge' ? '📝' : '🃏'}</span>
+          <span class="h-icon">${icon(h.mode === 'challenge' ? 'pencil' : 'cards', 18)}</span>
           <div><strong>${esc(labelText(h.label || (h.mode === 'challenge' ? 'Challenge' : 'Flashcards')))}</strong><span class="muted small">${timeAgo(h.at)} · ${fmtDuration(h.durationMs)}</span></div>
           <span class="h-score ${h.total && h.correct / h.total >= 0.8 ? 'good' : ''}">${h.correct}/${h.total}</span></li>`).join('')}</ul>`
           : `<p class="muted">${t('No sessions yet.')} <a href="#/home">${t('Start your first one →')}</a></p>`}
@@ -1791,7 +1802,7 @@ function renderProfile() {
       <div class="settings-nav">
         <h2>${t('Settings')}</h2>
         <div class="tabs vertical" id="setTabs">
-          ${[['profile', '👤 Profile'], ['password', '🔑 Password'], ['look', '🎨 Appearance'], ['danger', '🚪 Account']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'active' : ''}">${t(l).replace(/^\S+\s+/u, '')}</button>`).join('')}
+          ${[['profile', 'Profile'], ['password', 'Password'], ['look', 'Appearance'], ['danger', 'Account']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'active' : ''}">${t(l)}</button>`).join('')}
         </div>
       </div>
       <div class="settings-body">
@@ -1813,7 +1824,7 @@ function renderProfile() {
         <div class="set-pane" data-p="look" ${tab === 'look' ? '' : 'hidden'}>
           <p class="opt-label">${t('Theme')}</p>
           <p class="muted small" style="margin-bottom:.8rem">${t("System follows your device's setting. You can also switch any time with the sun/moon button at the top of every page.")}</p>
-          <div class="seg small" id="themeSeg">${[['auto', '🖥 System'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${theme === v}">${t(l)}</button>`).join('')}</div>
+          <div class="seg small" id="themeSeg">${[['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${theme === v}">${t(l)}</button>`).join('')}</div>
           <p class="opt-label" style="margin-top:1.4rem">${t('Color Theme')}</p>
           <p class="muted small" style="margin-bottom:.8rem">${t('Pick the colors for buttons, links and highlights. It is saved to your account.')}</p>
           <div class="palette-grid" id="paletteGrid" role="radiogroup" aria-label="${t('Color Theme')}">${PALETTES.map((p) => `<button type="button" role="radio" class="pal" data-v="${p.v}" aria-checked="${currentPalette() === p.v}">
@@ -2030,7 +2041,7 @@ function studyRhythm(u) {
     <p class="muted small rhythm-empty">${t('Practice on a few different days and this chart will show your best day, favorite time of day and average session size.')}</p></div>`;
   const max = Math.max(...byDay); const top = byDay.indexOf(max);
   const hours = u.history.map((h) => new Date(h.at).getHours());
-  const slot = (h) => (h < 5 ? 'Late night 🌙' : h < 12 ? 'Morning 🌅' : h < 17 ? 'Afternoon ☀️' : h < 21 ? 'Evening 🌆' : 'Night 🌃');
+  const slot = (h) => (h < 5 ? 'Late night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night');
   const counts = {}; hours.forEach((h) => { counts[slot(h)] = (counts[slot(h)] || 0) + 1; });
   const fav = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
   const avgSession = u.stats.sessions ? Math.round(reviews(u) / u.stats.sessions) : 0;
