@@ -28,6 +28,7 @@ Flashcards, reading challenges, writing practice and daily streaks, in English a
 | **Reading challenges** | Hiragana, Katakana, Kanji, Time Attack and a Daily Set. |
 | **Writing practice** | Trace or write from memory, stroke by stroke, with stroke-order hints. |
 | **Leaderboard** | This week and all time. Players can hide themselves. |
+| **Teacher quizzes** | Teachers build multiple choice and open-ended quizzes by hand or from a PDF, share a class code, and grade answers. |
 | **Live chat** | Real-time, with replies and reactions. |
 | **Profile** | Streak calendar, mastery charts, achievements and stats. |
 | **Themes** | Five color themes (Classic, Sakura, Shu, Ai, Matcha), each in light and dark. |
@@ -43,6 +44,8 @@ Plain HTML, CSS and JavaScript, with [Supabase](https://supabase.com) for accoun
 
 Stroke data comes from [KanjiVG](https://kanjivg.tagaini.net) by Ulrich Apel, licensed under
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+PDF reading uses [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla, licensed under
+[Apache 2.0](public/vendor/pdfjs/LICENSE).
 Fonts are Zen Kaku Gothic New, Zen Maru Gothic and Klee One from Google Fonts.
 
 ## License

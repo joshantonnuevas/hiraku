@@ -4,6 +4,7 @@ import { createBackend } from './backend.js';
 import { t, lang, setLang, locale } from './i18n.js';
 import { KANJI_CATEGORIES, ALL_KANJI, kanjiCard, isKanjiWord, buildKanjiDeck } from './kanji.js';
 import { answerKey, cardItem, answerText, gradeItem, challengePoints } from './items.js';
+import { initQuizzes } from './quiz.js';
 
 // ---------------------------------------------------------------- utilities
 const $ = (s, r = document) => r.querySelector(s);
@@ -97,6 +98,18 @@ const ICON_PATHS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2.5h6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
   pencil: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>',
+  quiz: '<rect x="4.5" y="3.5" width="15" height="18" rx="2.5"/><path d="M9 3.5V2.5h6v1"/><path d="M8.5 11l2 2 4-4.5M8.5 17h7"/>',
+  upload: '<path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+  copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>',
+  refresh: '<path d="M20 11.5A8 8 0 0 0 6 6.3L4 8.5M4 4v4.5h4.5M4 12.5a8 8 0 0 0 14 5.2l2-2.2M20 20v-4.5h-4.5"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  alert: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
 };
 const icon = (name, size = 18) => `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>`;
 const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -336,7 +349,7 @@ window.addEventListener('hashchange', render);
 // into view (and every 10 minutes), and reload as soon as the person isn't in the middle of a session.
 const VERSION = new URL(import.meta.url).searchParams.get('v');
 let stale = false;
-const inSession = () => /^#\/(flashcards|challenge|write)/.test(location.hash);
+const inSession = () => /^#\/(flashcards|challenge|write|quiz\/|quiz-edit|quiz-grade)/.test(location.hash);
 async function checkVersion() {
   if (!VERSION || stale) return;
   try {
@@ -366,6 +379,7 @@ async function render() {
   if (route === 'challenge') return runChallenge(arg || 'hiragana');
   if (route === 'write') return runWriting(pending?.type === 'write' ? pending : newWriteSession());
   if (route === 'profile') return renderProfile();
+  if (quizzes.routes[route]) return quizzes.routes[route](arg);
   return renderHome();
 }
 
@@ -375,6 +389,7 @@ function topbar(active) {
     <a class="brand" href="#/home"><img class="brand-mark" src="/logo.svg" alt="" width="40" height="40"><span>Hiraku</span></a>
     <nav class="nav">
       <a href="#/home" class="${active === 'home' ? 'active' : ''}" aria-label="${t('Learn')}"><span class="nav-ico">${icon('book', 20)}</span><span class="nav-txt">${t('Learn')}</span></a>
+      <a href="#/quizzes" class="${active === 'quizzes' ? 'active' : ''}" aria-label="${t('Quizzes')}"><span class="nav-ico">${icon('quiz', 20)}</span><span class="nav-txt">${t('Quizzes')}</span></a>
       <a href="#/profile" class="${active === 'profile' ? 'active' : ''}" aria-label="${t('Profile')}"><span class="nav-ico">${icon('user', 20)}</span><span class="nav-txt">${t('Profile')}</span></a>
     </nav>
     <div class="topbar-right">
@@ -388,6 +403,7 @@ function topbar(active) {
           <a role="menuitem" href="#/profile" data-menu-close>${icon('user')}${t('View Profile')}</a>
           <a role="menuitem" href="#/profile" data-menu-settings>${icon('settings')}${t('Settings')}</a>
           <a role="menuitem" href="#/home" data-menu-close>${icon('book')}${t('Practice')}</a>
+          <a role="menuitem" href="#/quizzes" data-menu-close>${icon('quiz')}${t('Quizzes')}</a>
           <button type="button" role="menuitem" data-lang-toggle>${icon('globe')}${lang === 'ja' ? 'English' : '日本語'}</button>
           <hr>
           <button type="button" role="menuitem" class="danger-item" data-logout>${icon('logout')}${t('Log Out')}</button>
@@ -427,6 +443,9 @@ document.addEventListener('keydown', (e) => {
     items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
   }
 }, true);
+
+const quizzes = initQuizzes({ app, $, $$, t, esc, icon, toast, modal, go, topbar, avatar, locale,
+  be: () => be, me: () => me, setCleanup: (fn) => { const prev = cleanup; cleanup = prev ? () => { prev(); fn(); } : fn; } });
 
 // ---------------------------------------------------------------- auth
 function renderAuth(mode) {

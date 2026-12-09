@@ -117,4 +117,12 @@ select 'first sign-in says Welcome, later ones Welcome back',
        case when to_regprocedure('public.first_login()') is not null
              and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'welcomed')
              and not has_column_privilege('authenticated', 'public.profiles', 'welcomed', 'update') then 'OK'
-            else 'FAIL: run 2026-12-01-first-login.sql' end;
+            else 'FAIL: run 2026-12-01-first-login.sql' end
+union all
+select 'teacher quizzes are set up and players cannot make themselves teachers',
+       case when to_regprocedure('public.quiz_submit(uuid,jsonb)') is null or to_regclass('public.quiz_questions') is null then 'FAIL: run 2026-12-09-teacher-quizzes.sql'
+            when has_column_privilege('authenticated', 'public.profiles', 'role', 'update') then 'FAIL: players can change their own role'
+            when has_table_privilege('authenticated', 'public.quiz_questions', 'select') or has_table_privilege('authenticated', 'public.quiz_attempts', 'select')
+              or has_table_privilege('authenticated', 'public.quiz_attempts', 'update') then 'FAIL: quiz tables are readable or writable from the browser'
+            when has_function_privilege('anon', 'public.quiz_start(uuid)', 'execute') then 'FAIL: anonymous visitors can call quiz functions'
+            else 'OK' end;

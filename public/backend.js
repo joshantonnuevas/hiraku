@@ -55,7 +55,7 @@ async function supabaseBackend(url, key) {
     if (!profile.time_zone) { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) sb.rpc('set_time_zone', { p_tz: tz }).then(() => {}, () => {}); } catch {} }
     return {
       id: uid, email: session.user.email, username: profile.username, displayName: profile.display_name, bio: profile.bio,
-      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, palette: profile.palette || null, createdAt: Date.parse(profile.created_at), xp: profile.xp,
+      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, palette: profile.palette || null, role: profile.role === 'teacher' ? 'teacher' : 'student', createdAt: Date.parse(profile.created_at), xp: profile.xp,
       stats: { ...blankStats(), ...profile.stats }, kanaStats: profile.kana_stats || {}, best: profile.best || {},
       activity: Object.fromEntries(activity.map((a) => [a.day, a.count])),
       history: history.map((h) => ({ at: Date.parse(h.created_at), date: h.day, mode: h.mode, label: h.label, challengeId: h.challenge_id, total: h.total, correct: h.correct, durationMs: h.duration_ms, score: h.score })),
@@ -83,6 +83,14 @@ async function supabaseBackend(url, key) {
     },
     async signOut() { await sb.auth.signOut(); },
     leaderboard(period) { return wrap(sb.rpc('leaderboard', { p_period: period })); },
+    // Teacher quizzes: every read and write is a database function that checks the caller (see 2026-12-09-teacher-quizzes.sql).
+    quiz(fn, params = {}) {
+      if (!QUIZ_FNS.has(fn)) fail('Unknown action');
+      return wrap(sb.rpc(fn, params)).catch((e) => {
+        if (/Could not find the function|PGRST202|schema cache/i.test(e.message)) throw new Error('Quizzes are not switched on yet. Run 2026-12-09-teacher-quizzes.sql in Supabase.');
+        throw e;
+      });
+    },
     async updateProfile(fields) {
       const row = {};
       if ('displayName' in fields) row.display_name = String(fields.displayName).trim();
@@ -176,6 +184,10 @@ async function supabaseBackend(url, key) {
   };
 }
 
+const QUIZ_FNS = new Set(['class_info', 'class_new_code', 'class_add_student', 'class_remove_student', 'class_join', 'class_leave',
+  'quiz_list', 'quiz_get', 'quiz_save', 'quiz_publish', 'quiz_delete', 'quiz_start', 'quiz_submit', 'quiz_my_result',
+  'quiz_results', 'quiz_attempt_detail', 'quiz_grade', 'quiz_reset_attempt']);
+
 // ================================================================ Demo (browser-only)
 export const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎉'];
 const chatRow = (r) => ({ id: r.id, uid: r.user_id, username: r.username, name: r.display_name, avatar: r.avatar_url, body: r.body, at: Date.parse(r.created_at) || r.created_at,
@@ -196,7 +208,17 @@ function demoBackend() {
 
   return {
     kind: 'demo',
-    async me() { const db = load(); return view(db.users[db.current]); },
+    async me() { const db = load(); const u = view(db.users[db.current]); if (u) u.role = u.role === 'teacher' ? 'teacher' : 'student'; return u; },
+    // Demo quizzes run the same rules in this browser. Make a demo account a teacher from the console:
+    // localStorage db -> users[email].role = 'teacher'.
+    async quiz(fn, params = {}) {
+      if (!QUIZ_FNS.has(fn)) fail('Unknown action');
+      const { demoQuiz } = await import('./quiz-demo.js');
+      const db = load(); const u = current(db);
+      const r = demoQuiz(fn, params, { me: { ...u, role: u.role === 'teacher' ? 'teacher' : 'student' }, users: Object.values(db.users) });
+      if (r && typeof r === 'object' && typeof r.error === 'string') fail(r.error);
+      return r;
+    },
     onSignedOut() {},
     async signUp({ email, password, username, displayName }) {
       validateSignup({ email, password, username });
