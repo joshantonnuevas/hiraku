@@ -20,7 +20,7 @@ export function openDateTimePicker({ anchor, value, onPick, t, locale, icon }) {
   const now = new Date();
   const start = parse(value);
   let sel = start ? new Date(start) : null;                        // chosen day (and time)
-  let hour = start ? start.getHours() : 23, minute = start ? start.getMinutes() : 55;
+  let hour = start ? start.getHours() : 23, minute = start ? start.getMinutes() : 59;
   let view = new Date((sel || now).getFullYear(), (sel || now).getMonth(), 1);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const phone = matchMedia('(max-width: 560px)').matches;
@@ -33,7 +33,7 @@ export function openDateTimePicker({ anchor, value, onPick, t, locale, icon }) {
   document.body.appendChild(wrap);
 
   const weekdays = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(locale, { weekday: 'narrow' }));   // Jan 1 2023 is a Sunday
-  const minutes = [...new Set([...Array(12)].map((_, i) => i * 5).concat(minute))].sort((a, b) => a - b);
+  const minutes = [...Array(60)].map((_, i) => i);
 
   const draw = () => {
     const y = view.getFullYear(), m = view.getMonth();
