@@ -49,7 +49,7 @@ export function demoQuiz(fn, p, { me, users }) {
     case 'class_remove_student': role('teacher'); d.members = d.members.filter((m) => !(m.teacher_id === me.id && m.student_id === p.p_student)); return out({ ok: true });
     case 'class_join': {
       role('student'); const c = String(p.p_code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-      const tid = Object.keys(d.classes).find((k) => d.classes[k] === c);
+      const tid = Object.keys(d.classes).find((k) => d.classes[k] === c && users.find((u) => u.id === k)?.role === 'teacher');
       if (!tid) return { error: 'That class code was not found.' };
       if (!d.members.some((m) => m.teacher_id === tid && m.student_id === me.id)) d.members.push({ teacher_id: tid, student_id: me.id, joined_at: now() });
       return out(person(tid));
@@ -178,6 +178,10 @@ export function demoQuiz(fn, p, { me, users }) {
       return out(detail(a));
     }
     case 'quiz_reset_attempt': role('teacher'); d.attempts = d.attempts.filter((a) => !(a.id === p.p_attempt && mine(a.quiz_id))); return out({ ok: true });
+    case 'admin_role_changed': // after the demo admin changes a role: same clean-up as admin_set_role
+      if (p.p_role === 'teacher') { d.members = d.members.filter((m) => m.student_id !== p.p_user); d.attempts = d.attempts.filter((a) => !(a.student_id === p.p_user && a.status === 'started')); }
+      else d.quizzes.forEach((z) => { if (z.teacher_id === p.p_user) z.published = false; });
+      return out({ ok: true });
     default: fail('Unknown action');
   }
 }

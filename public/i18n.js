@@ -427,4 +427,16 @@ const JA = {
   'missing [MC] or [OPEN] tag': '[MC] か [OPEN] がありません', 'needs at least 2 choices': '選択肢が2つ以上必要です', 'can have at most 6 choices': '選択肢は6つまでです',
   'missing ANSWER letter': 'ANSWER の記号がありません', 'ANSWER {x} is not one of the choices': 'ANSWER {x} は選択肢にありません', 'expected number {x}': '番号は{x}のはずです',
   'POINTS must be a number from 1 to 100': 'POINTS は1〜100の数字にしてください', 'the question text is empty': '問題文が空です',
+
+  // ---- admin
+  'Admin': '管理', 'Make players teachers or students. Teachers can build quizzes and have a class.': 'プレイヤーを先生か生徒に設定します。先生はクイズを作ってクラスを持てます。',
+  'Players': 'プレイヤー', '{t} teachers · {n} players': '先生{t}人 · プレイヤー{n}人', '{t} teacher · {n} players': '先生{t}人 · プレイヤー{n}人', 'Enter a username or name': 'ユーザー名か名前を入力', 'Search': '検索',
+  'Role': '役割', 'Student': '生徒', 'Teacher': '先生', 'No players match that search.': '一致するプレイヤーはいません。',
+  'Showing up to 100 players. Admins are added in the Supabase SQL Editor.': '最大100人まで表示します。管理者はSupabaseのSQLエディタで追加します。',
+  'Make {name} a student?': '{name}さんを生徒にしますか?', 'Make {name} a teacher?': '{name}さんを先生にしますか?',
+  'Their quizzes are closed so students cannot start them. Their quizzes, class and grades are kept if you make them a teacher again.': 'この人のクイズは締め切られ、生徒は始められなくなります。もう一度先生にすると、クイズ・クラス・採点はそのまま戻ります。',
+  'They can build quizzes and get a class code. They leave any class they joined as a student.': 'クイズを作り、クラスコードを持てるようになります。生徒として参加していたクラスからは外れます。',
+  'Make Student': '生徒にする', 'Make Teacher': '先生にする', '{name} is now a student.': '{name}さんを生徒にしました。', '{name} is now a teacher.': '{name}さんを先生にしました。',
+  'Only admins can do this.': 'これは管理者だけができます。', 'Choose Student or Teacher.': '生徒か先生を選んでください。', 'That player was not found.': 'そのプレイヤーは見つかりませんでした。',
+  'The Admin page is not switched on yet. Run 2026-12-09-admin-role.sql in Supabase.': '管理ページはまだ有効ではありません。Supabaseで2026-12-09-admin-role.sqlを実行してください。',
 };

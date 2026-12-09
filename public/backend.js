@@ -55,7 +55,7 @@ async function supabaseBackend(url, key) {
     if (!profile.time_zone) { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) sb.rpc('set_time_zone', { p_tz: tz }).then(() => {}, () => {}); } catch {} }
     return {
       id: uid, email: session.user.email, username: profile.username, displayName: profile.display_name, bio: profile.bio,
-      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, palette: profile.palette || null, role: profile.role === 'teacher' ? 'teacher' : 'student', createdAt: Date.parse(profile.created_at), xp: profile.xp,
+      avatar: profile.avatar_url, dailyGoal: profile.daily_goal, onBoard: profile.on_leaderboard !== false, palette: profile.palette || null, role: profile.role === 'teacher' ? 'teacher' : 'student', isAdmin: profile.is_admin === true, createdAt: Date.parse(profile.created_at), xp: profile.xp,
       stats: { ...blankStats(), ...profile.stats }, kanaStats: profile.kana_stats || {}, best: profile.best || {},
       activity: Object.fromEntries(activity.map((a) => [a.day, a.count])),
       history: history.map((h) => ({ at: Date.parse(h.created_at), date: h.day, mode: h.mode, label: h.label, challengeId: h.challenge_id, total: h.total, correct: h.correct, durationMs: h.duration_ms, score: h.score })),
@@ -87,7 +87,7 @@ async function supabaseBackend(url, key) {
     quiz(fn, params = {}) {
       if (!QUIZ_FNS.has(fn)) fail('Unknown action');
       return wrap(sb.rpc(fn, params)).catch((e) => {
-        if (/Could not find the function|PGRST202|schema cache/i.test(e.message)) throw new Error('Quizzes are not switched on yet. Run 2026-12-09-teacher-quizzes.sql in Supabase.');
+        if (/Could not find the function|PGRST202|schema cache/i.test(e.message)) throw new Error(fn.startsWith('admin_') ? 'The Admin page is not switched on yet. Run 2026-12-09-admin-role.sql in Supabase.' : 'Quizzes are not switched on yet. Run 2026-12-09-teacher-quizzes.sql in Supabase.');
         throw e;
       });
     },
@@ -186,7 +186,7 @@ async function supabaseBackend(url, key) {
 
 const QUIZ_FNS = new Set(['class_info', 'class_new_code', 'class_add_student', 'class_remove_student', 'class_join', 'class_leave',
   'quiz_list', 'quiz_get', 'quiz_save', 'quiz_publish', 'quiz_delete', 'quiz_start', 'quiz_submit', 'quiz_my_result',
-  'quiz_results', 'quiz_attempt_detail', 'quiz_grade', 'quiz_reset_attempt']);
+  'quiz_results', 'quiz_attempt_detail', 'quiz_grade', 'quiz_reset_attempt', 'admin_users', 'admin_set_role']);
 
 // ================================================================ Demo (browser-only)
 export const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎉'];
@@ -208,13 +208,30 @@ function demoBackend() {
 
   return {
     kind: 'demo',
-    async me() { const db = load(); const u = view(db.users[db.current]); if (u) u.role = u.role === 'teacher' ? 'teacher' : 'student'; return u; },
+    async me() { const db = load(); const u = view(db.users[db.current]); if (u) { u.role = u.role === 'teacher' ? 'teacher' : 'student'; u.isAdmin = u.isAdmin === true; } return u; },
     // Demo quizzes run the same rules in this browser. Make a demo account a teacher from the console:
     // localStorage db -> users[email].role = 'teacher'.
     async quiz(fn, params = {}) {
       if (!QUIZ_FNS.has(fn)) fail('Unknown action');
       const { demoQuiz } = await import('./quiz-demo.js');
       const db = load(); const u = current(db);
+      if (fn.startsWith('admin_')) {
+        // Demo admins: set users[email].isAdmin = true in the console. Same rules as 2026-12-09-admin-role.sql.
+        if (u.isAdmin !== true) fail('Only admins can do this.');
+        const all = Object.values(db.users);
+        if (fn === 'admin_users') {
+          const q = String(params.p_search || '').trim().replace(/^@/, '').toLowerCase();
+          const users = all.filter((x) => !q || x.username.toLowerCase().includes(q) || x.displayName.toLowerCase().includes(q))
+            .map((x) => ({ id: x.id, username: x.username, name: x.displayName, avatar: x.avatar, role: x.role === 'teacher' ? 'teacher' : 'student', admin: x.isAdmin === true, me: x.id === u.id, joined: new Date(x.createdAt).toISOString() }))
+            .sort((a, b) => (b.role === 'teacher') - (a.role === 'teacher') || a.name.toLowerCase().localeCompare(b.name.toLowerCase())).slice(0, 100);
+          return { teachers: all.filter((x) => x.role === 'teacher').length, total: all.length, users };
+        }
+        if (!['student', 'teacher'].includes(params.p_role)) fail('Choose Student or Teacher.');
+        const target = all.find((x) => x.id === params.p_user); if (!target) fail('That player was not found.');
+        target.role = params.p_role; save(db);
+        demoQuiz('admin_role_changed', { p_user: target.id, p_role: params.p_role }, { me: u, users: all });
+        return { ok: true, role: params.p_role };
+      }
       const r = demoQuiz(fn, params, { me: { ...u, role: u.role === 'teacher' ? 'teacher' : 'student' }, users: Object.values(db.users) });
       if (r && typeof r === 'object' && typeof r.error === 'string') fail(r.error);
       return r;

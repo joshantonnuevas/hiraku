@@ -1733,3 +1733,10 @@ a { font-weight: 600; text-underline-offset: 3px; }
 .choices-edit, .q-choices, .q-key, .q-list, .quiz-page > * { min-width: 0; }
 .choices-edit, .q-choices, .q-key { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 370px) { .nav { gap: 0; } .nav a { padding: .4em .45em; } }
+.admin-search { margin-bottom: 6px; }
+.admin-list li > div:not(.seg) { flex: 1; }
+.admin-list strong { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; white-space: normal; }
+.people .role-seg { display: flex; flex: none; flex-wrap: nowrap; }
+.role-seg button { font-size: var(--fs-xs); padding: .45em .8em; }
+.admin-note { margin-top: 8px; }
+@media (max-width: 420px) { .admin-list li { flex-wrap: wrap; } .admin-list li > div:not(.seg) { flex-basis: calc(100% - 50px); } .role-seg { margin-left: 48px; } }

@@ -518,7 +518,49 @@ export function initQuizzes(ctx) {
     };
   }
 
+  // ------------------------------------------------------------------ admin: make players teachers or students
+  async function renderAdmin() {
+    if (!me()?.isAdmin) return go('#/home');
+    loading('admin');
+    let search = '', timer = null, data;
+    const list = async () => {
+      try { data = await call('admin_users', { p_search: search }); } catch (e) { if (still('#/admin')) failed(e, '#/home'); return; }
+      if (!still('#/admin')) return;
+      $('#adminCount').textContent = t(data.teachers === 1 ? '{t} teacher · {n} players' : '{t} teachers · {n} players', { t: data.teachers, n: data.total });
+      $('#adminList').innerHTML = data.users.length ? data.users.map((u) => `<li>${avatar(person(u), 'sm')}
+        <div><strong>${esc(u.name)}${u.me ? ` <span class="q-pill">${t('You')}</span>` : ''}${u.admin ? ` <span class="q-pill part">${t('Admin')}</span>` : ''}</strong><span class="muted small">@${esc(u.username)}</span></div>
+        <div class="seg small role-seg" role="group" aria-label="${t('Role')}"><button type="button" data-role="student" data-id="${u.id}" data-name="${esc(u.name)}" aria-pressed="${u.role === 'student'}">${t('Student')}</button><button type="button" data-role="teacher" data-id="${u.id}" data-name="${esc(u.name)}" aria-pressed="${u.role === 'teacher'}">${t('Teacher')}</button></div></li>`).join('')
+        : `<li class="muted">${t('No players match that search.')}</li>`;
+    };
+    app.querySelector('main').innerHTML = `
+      <section class="panel quiz-head">
+        <div><h1>${t('Admin')}</h1><p class="muted">${t('Make players teachers or students. Teachers can build quizzes and have a class.')}</p></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>${t('Players')}</h2><span class="muted small" id="adminCount"></span></div>
+        <div class="inline-form admin-search"><input id="adminSearch" type="search" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${t('Enter a username or name')}" aria-label="${t('Search')}"></div>
+        <ul class="people admin-list" id="adminList"><li class="quiz-loading"><span class="spinner"></span>${t('Loading…')}</li></ul>
+        <p class="muted small admin-note">${t('Showing up to 100 players. Admins are added in the Supabase SQL Editor.')}</p>
+      </section>`;
+    $('#adminSearch').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { search = e.target.value; list(); }, 250); };
+    setCleanup(() => clearTimeout(timer));
+    $('#adminList').onclick = async (e) => {
+      const b = e.target.closest('[data-role]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      const toStudent = b.dataset.role === 'student';
+      const ok = await modal(toStudent
+        ? { title: t('Make {name} a student?', { name: b.dataset.name }), text: t('Their quizzes are closed so students cannot start them. Their quizzes, class and grades are kept if you make them a teacher again.'), confirm: t('Make Student') }
+        : { title: t('Make {name} a teacher?', { name: b.dataset.name }), text: t('They can build quizzes and get a class code. They leave any class they joined as a student.'), confirm: t('Make Teacher') });
+      if (!ok) return;
+      if (await busy(b, () => call('admin_set_role', { p_user: b.dataset.id, p_role: b.dataset.role }))) {
+        toast(t(toStudent ? '{name} is now a student.' : '{name} is now a teacher.', { name: b.dataset.name }), 'good');
+        if (b.dataset.id === me().id) await ctx.reloadMe();
+        list();
+      }
+    };
+    list();
+  }
+
   return {
-    routes: { quizzes: renderList, 'quiz-edit': renderEditor, quiz: renderTake, 'quiz-result': renderResult, 'quiz-results': renderResults, 'quiz-grade': renderGrade },
+    routes: { quizzes: renderList, 'quiz-edit': renderEditor, quiz: renderTake, 'quiz-result': renderResult, 'quiz-results': renderResults, 'quiz-grade': renderGrade, admin: renderAdmin },
   };
 }

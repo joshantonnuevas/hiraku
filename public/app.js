@@ -109,6 +109,7 @@ const ICON_PATHS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  shield: '<path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10v-6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
   alert: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
 };
 const icon = (name, size = 18) => `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>`;
@@ -404,6 +405,7 @@ function topbar(active) {
           <a role="menuitem" href="#/profile" data-menu-settings>${icon('settings')}${t('Settings')}</a>
           <a role="menuitem" href="#/home" data-menu-close>${icon('book')}${t('Practice')}</a>
           <a role="menuitem" href="#/quizzes" data-menu-close>${icon('quiz')}${t('Quizzes')}</a>
+          ${me.isAdmin ? `<a role="menuitem" href="#/admin" data-menu-close>${icon('shield')}${t('Admin')}</a>` : ''}
           <button type="button" role="menuitem" data-lang-toggle>${icon('globe')}${lang === 'ja' ? 'English' : '日本語'}</button>
           <hr>
           <button type="button" role="menuitem" class="danger-item" data-logout>${icon('logout')}${t('Log Out')}</button>
@@ -445,7 +447,7 @@ document.addEventListener('keydown', (e) => {
 }, true);
 
 const quizzes = initQuizzes({ app, $, $$, t, esc, icon, toast, modal, go, topbar, avatar, locale,
-  be: () => be, me: () => me, setCleanup: (fn) => { const prev = cleanup; cleanup = prev ? () => { prev(); fn(); } : fn; } });
+  be: () => be, me: () => me, reloadMe: async () => { me = (await be.me()) || me; }, setCleanup: (fn) => { const prev = cleanup; cleanup = prev ? () => { prev(); fn(); } : fn; } });
 
 // ---------------------------------------------------------------- auth
 function renderAuth(mode) {

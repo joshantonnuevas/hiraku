@@ -125,4 +125,10 @@ select 'teacher quizzes are set up and players cannot make themselves teachers',
             when has_table_privilege('authenticated', 'public.quiz_questions', 'select') or has_table_privilege('authenticated', 'public.quiz_attempts', 'select')
               or has_table_privilege('authenticated', 'public.quiz_attempts', 'update') then 'FAIL: quiz tables are readable or writable from the browser'
             when has_function_privilege('anon', 'public.quiz_start(uuid)', 'execute') then 'FAIL: anonymous visitors can call quiz functions'
+            else 'OK' end
+union all
+select 'admins are set only in SQL',
+       case when to_regprocedure('public.admin_set_role(uuid,text)') is null then 'FAIL: run 2026-12-09-admin-role.sql'
+            when has_column_privilege('authenticated', 'public.profiles', 'is_admin', 'update') then 'FAIL: players can make themselves admin'
+            when has_function_privilege('anon', 'public.admin_set_role(uuid,text)', 'execute') then 'FAIL: anonymous visitors can call admin functions'
             else 'OK' end;
