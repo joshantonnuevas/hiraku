@@ -1599,8 +1599,9 @@ a { font-weight: 600; text-underline-offset: 3px; }
 
 .class-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .class-panel .panel-head { margin-bottom: 0; }
-.class-code { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
-.class-code > div { flex: 1; display: grid; min-width: 0; }
+.class-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.class-code > div { flex: 1 1 100%; display: grid; min-width: 0; }
+.class-code .btn { flex: 1; }
 .class-code strong { font-size: 1.6rem; letter-spacing: .14em; font-variant-numeric: tabular-nums; font-family: var(--font-ui); }
 .inline-form { display: flex; gap: 8px; }
 .inline-form input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface-2); border: 1.5px solid var(--line-2); border-radius: 12px; padding: .6em .8em; }
@@ -1716,9 +1717,6 @@ a { font-weight: 600; text-underline-offset: 3px; }
   .q-kind { order: 3; flex: 1 1 60%; flex-wrap: nowrap; }
   .q-kind button { flex: 1; }
   .q-points { order: 4; }
-  .class-code { flex-wrap: wrap; }
-  .class-code > div { flex-basis: 100%; }
-  .class-code .btn { flex: 1; }
   .people.results li { flex-wrap: wrap; }
   .people.results li > div { flex-basis: calc(100% - 50px); }
   .people.results .q-pill { margin-left: 48px; }
