@@ -1825,3 +1825,12 @@ input[type="datetime-local"] { min-height: 46px; -webkit-appearance: none; appea
 .sheet .dtp-cols { flex: 1; height: 116px; justify-content: center; }
 .sheet .dtp-col { flex: 1; width: auto; max-width: 96px; }
 .sheet .dtp-col button { height: 38px; }
+/* the clear button sits inside the deadline field, on the right */
+.deadline-wrap { position: relative; gap: 0; }
+.dt-field { font-weight: 400; }
+.dt-field.has-value { padding-right: 44px; }
+.deadline-wrap #clearDeadline {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 32px; height: 32px; border: 0; background: none; box-shadow: none; border-radius: var(--r-sm); color: var(--muted);
+}
+.deadline-wrap #clearDeadline:hover { background: var(--surface-2); color: var(--ink); }
