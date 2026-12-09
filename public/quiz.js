@@ -60,7 +60,7 @@ export function initQuizzes(ctx) {
     const main = app.querySelector('main');
     main.innerHTML = `
       <section class="panel quiz-head">
-        <div><h1>${t('Quizzes')}</h1><p class="muted">${t('Build quizzes, share your class code and grade answers.')}</p></div>
+        <div><h1>${t('Quizzes')}</h1><p class="muted">${t('Build quizzes, run your classes and grade answers.')}</p></div>
         <div class="quiz-head-actions">${pdfInput('pdfList')}<a class="btn primary" href="#/quiz-edit/new">${icon('plus')}${t('New Quiz')}</a></div>
       </section>
       <section class="quiz-grid">
@@ -68,7 +68,7 @@ export function initQuizzes(ctx) {
           <div class="panel-head"><h2>${t('Your Quizzes')}</h2><span class="muted small">${data.quizzes.length}</span></div>
           ${data.quizzes.length ? `<ul class="quiz-list">${data.quizzes.map((q) => `<li>
             <div class="ql-main"><strong>${esc(q.title)}</strong><span class="muted small">${meta(q)}</span>
-              <span class="ql-pills">${q.published ? (q.closed ? '' : pill('live', t('Published'))) : pill('draft', t('Draft'))}${deadlinePill(q)}${q.toGrade ? pill('warn', t('{n} To Grade', { n: q.toGrade })) : ''}${q.submitted ? pill('', t('{n} Handed In', { n: q.submitted })) : ''}</span></div>
+              <span class="ql-pills">${q.published ? (q.closed ? '' : pill('live', t('Published'))) : pill('draft', t('Draft'))}${deadlinePill(q)}${q.classIds ? pill('', q.classNames.length ? esc(q.classNames.join(', ')) : t('No Class')) : ''}${q.toGrade ? pill('warn', t('{n} To Grade', { n: q.toGrade })) : ''}${q.submitted ? pill('', t('{n} Handed In', { n: q.submitted })) : ''}</span></div>
             <div class="ql-actions"><a class="btn ghost sm" href="#/quiz-edit/${q.id}">${t('Edit')}</a><a class="btn ${q.toGrade ? 'primary' : 'ghost'} sm" href="#/quiz-results/${q.id}">${t('Results')}</a></div>
           </li>`).join('')}</ul>`
           : `<div class="quiz-empty-inline"><p class="muted">${t('No quizzes yet. Start one from scratch or import a PDF.')}</p></div>`}
@@ -76,47 +76,82 @@ export function initQuizzes(ctx) {
         <div class="panel class-panel" id="classPanel"><div class="quiz-loading"><span class="spinner"></span>${t('Loading…')}</div></div>
       </section>`;
     bindPdf('pdfList', (parsed) => { pendingImport = parsed; go('#/quiz-edit/new'); });
-    let cls;
-    try { cls = await call('class_info'); } catch (e) { $('#classPanel').innerHTML = `<p class="muted">${esc(tr(e.message))}</p>`; return; }
+    let classes, sel = (() => { try { return localStorage.getItem('hiraku-class-sel'); } catch { return null; } })();
+    try { classes = (await call('class_list')).classes; } catch (e) { $('#classPanel').innerHTML = `<p class="muted">${esc(tr(e.message))}</p>`; return; }
     if (!still('#/quizzes')) return;
-    drawClass(cls);
-  }
-
-  function drawClass(cls) {
-    const el = $('#classPanel');
-    el.innerHTML = `
-      <div class="panel-head"><h2>${t('Your Class')}</h2><span class="muted small">${t(cls.students.length === 1 ? '{n} Student' : '{n} Students', { n: cls.students.length })}</span></div>
-      <div class="class-code">
-        <div><span class="muted small">${t('Class Code')}</span><strong id="classCode">${esc(cls.code)}</strong></div>
-        <button type="button" class="btn ghost sm" id="copyCode">${icon('copy', 16)}${t('Copy')}</button>
-        <button type="button" class="btn ghost sm" id="newCode" data-tip="${t('Make a new code. The old one stops working.')}">${icon('refresh', 16)}${t('New Code')}</button>
-      </div>
-      <p class="muted small">${t('Students join with this code.')}</p>
-      <form class="inline-form" id="addStudent">
-        <input name="u" required maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${t("Enter a student's username")}" aria-label="${t('Username')}">
-        <button class="btn primary">${t('Add')}</button>
-      </form>
-      ${cls.students.length ? `<ul class="people">${cls.students.map((s) => `<li>${avatar(person(s), 'sm')}<div><strong>${esc(s.name)}</strong><span class="muted small">@${esc(s.username)}</span></div>
-        <button type="button" class="link-btn" data-remove="${s.id}" data-name="${esc(s.name)}">${t('Remove')}</button></li>`).join('')}</ul>`
-      : `<p class="muted small class-none">${t('No students yet.')}</p>`}`;
-    $('#copyCode').onclick = async () => {
-      try { await navigator.clipboard.writeText(cls.code); toast(t('Class code copied.')); } catch { toast(cls.code); }
+    const reload = async (pick) => { const r = await call('class_list').catch(() => null); if (r && still('#/quizzes')) { classes = r.classes; if (pick) sel = pick; draw(); } };
+    const draw = () => {
+      if (!classes.some((c) => c.id === sel)) sel = classes[0].id;
+      try { localStorage.setItem('hiraku-class-sel', sel); } catch {}
+      const cls = classes.find((c) => c.id === sel);
+      const el = $('#classPanel');
+      el.innerHTML = `
+        <div class="panel-head"><h2>${t('Your Classes')}</h2><button type="button" class="btn ghost sm" id="newClass">${icon('plus', 16)}${t('New Class')}</button></div>
+        ${classes.length > 1 ? `<div class="class-tabs" role="tablist">${classes.map((c) => `<button type="button" role="tab" data-class="${c.id}" aria-selected="${c.id === sel}">${esc(c.name)}${c.pending.length ? `<span class="tab-count">${c.pending.length}</span>` : ''}</button>`).join('')}</div>` : ''}
+        <div class="class-title"><strong>${esc(cls.name)}</strong><span class="muted small">${t(cls.students.length === 1 ? '{n} Student' : '{n} Students', { n: cls.students.length })}</span>
+          <span class="class-title-btns"><button type="button" class="link-btn" id="renameClass">${t('Rename')}</button>${classes.length > 1 ? `<button type="button" class="link-btn danger" id="deleteClass">${t('Delete')}</button>` : ''}</span></div>
+        <div class="class-code">
+          <div><span class="muted small">${t('Class Code')}</span><strong id="classCode">${esc(cls.code)}</strong></div>
+          <button type="button" class="btn ghost sm" id="copyCode">${icon('copy', 16)}${t('Copy')}</button>
+          <button type="button" class="btn ghost sm" id="newCode" data-tip="${t('Make a new code. The old one stops working.')}">${icon('refresh', 16)}${t('New Code')}</button>
+        </div>
+        <label class="check-row approve-row"><input type="checkbox" id="needsApproval" ${cls.needsApproval ? 'checked' : ''}><span><strong>${t('Approve Students Before They Join')}</strong><small class="muted">${t(cls.needsApproval ? 'Students who enter the code wait until you approve them.' : 'Anyone with the code joins right away.')}</small></span></label>
+        ${cls.pending.length ? `<h3 class="class-sub">${t('Waiting for Approval')} <span class="tab-count">${cls.pending.length}</span></h3>
+          <ul class="people pending">${cls.pending.map((s) => `<li>${avatar(person(s), 'sm')}<div><strong>${esc(s.name)}</strong><span class="muted small">@${esc(s.username)}</span></div>
+            <button type="button" class="btn ghost sm" data-decline="${s.id}" data-name="${esc(s.name)}">${t('Decline')}</button><button type="button" class="btn primary sm" data-approve="${s.id}">${t('Approve')}</button></li>`).join('')}</ul>` : ''}
+        <form class="inline-form" id="addStudent">
+          <input name="u" required maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${t("Enter a student's username")}" aria-label="${t('Username')}">
+          <button class="btn primary">${t('Add')}</button>
+        </form>
+        ${cls.students.length ? `<ul class="people">${cls.students.map((s) => `<li>${avatar(person(s), 'sm')}<div><strong>${esc(s.name)}</strong><span class="muted small">@${esc(s.username)}</span></div>
+          <button type="button" class="link-btn" data-remove="${s.id}" data-name="${esc(s.name)}">${t('Remove')}</button></li>`).join('')}</ul>`
+        : `<p class="muted small class-none">${t('No students yet. Share the class code or add them by username.')}</p>`}`;
+      $$('[data-class]', el).forEach((b) => b.onclick = () => { sel = b.dataset.class; draw(); });
+      $('#newClass').onclick = async (e) => {
+        const name = await modal({ title: t('New Class'), confirm: t('Create'), field: { label: t('Class Name'), placeholder: t('Enter a class name'), maxlength: 60 } });
+        if (!name) return;
+        const r = await busy(e.currentTarget, () => call('class_create', { p_name: name })); if (r) { toast(t('Class created.'), 'good'); reload(r.id); }
+      };
+      $('#renameClass').onclick = async (e) => {
+        const name = await modal({ title: t('Rename Class'), confirm: t('Save'), field: { label: t('Class Name'), value: cls.name, maxlength: 60 } });
+        if (!name || name === cls.name) return;
+        const r = await busy(e.currentTarget, () => call('class_update', { p_class: cls.id, p_name: name, p_needs_approval: null })); if (r) reload();
+      };
+      $('#deleteClass')?.addEventListener('click', async (e) => {
+        if (!await modal({ title: t('Delete {name}?', { name: cls.name }), text: t('Its students leave this class and its code stops working. Answers they handed in are kept.'), confirm: t('Delete'), danger: true })) return;
+        if (await busy(e.currentTarget, () => call('class_delete', { p_class: cls.id }))) { toast(t('Class deleted.')); reload(); }
+      });
+      $('#copyCode').onclick = async () => {
+        try { await navigator.clipboard.writeText(cls.code); toast(t('Class code copied.')); } catch { toast(cls.code); }
+      };
+      $('#newCode').onclick = async (e) => {
+        if (!await modal({ title: t('Make a New Code?'), text: t('Students who already joined stay in your class. The old code stops working.'), confirm: t('New Code') })) return;
+        const r = await busy(e.currentTarget, () => call('class_new_code', { p_class: cls.id })); if (r) { cls.code = r.code; draw(); }
+      };
+      $('#needsApproval').onchange = async (e) => {
+        const on = e.target.checked; e.target.disabled = true;
+        const r = await busy(null, () => call('class_update', { p_class: cls.id, p_name: null, p_needs_approval: on }));
+        if (r) { Object.assign(cls, r); toast(t(on ? 'New students now wait for your approval.' : 'Anyone with the code now joins right away.')); }
+        draw();
+      };
+      $$('[data-approve]', el).forEach((b) => b.onclick = async () => { const r = await busy(b, () => call('class_approve', { p_class: cls.id, p_student: b.dataset.approve, p_ok: true })); if (r) { Object.assign(cls, r); draw(); } });
+      $$('[data-decline]', el).forEach((b) => b.onclick = async () => {
+        if (!await modal({ title: t('Decline {name}?', { name: b.dataset.name }), text: t('They will not join this class. They can ask again with the code.'), confirm: t('Decline'), danger: true })) return;
+        const r = await busy(b, () => call('class_approve', { p_class: cls.id, p_student: b.dataset.decline, p_ok: false })); if (r) { Object.assign(cls, r); draw(); }
+      });
+      $('#addStudent').onsubmit = async (e) => {
+        e.preventDefault();
+        const r = await busy(e.target.querySelector('button'), () => call('class_add_student', { p_class: cls.id, p_username: e.target.u.value }));
+        if (!r) return;
+        toast(t('{name} was added to {class}.', { name: r.name, class: cls.name }));
+        reload();
+      };
+      $$('[data-remove]', el).forEach((b) => b.onclick = async () => {
+        if (!await modal({ title: t('Remove {name}?', { name: b.dataset.name }), text: t('They will no longer see quizzes for this class. Answers they already handed in are kept.'), confirm: t('Remove'), danger: true })) return;
+        if (await busy(b, () => call('class_remove_student', { p_class: cls.id, p_student: b.dataset.remove }))) { cls.students = cls.students.filter((x) => x.id !== b.dataset.remove); draw(); }
+      });
     };
-    $('#newCode').onclick = async (e) => {
-      if (!await modal({ title: t('Make a New Code?'), text: t('Students who already joined stay in your class. The old code stops working.'), confirm: t('New Code') })) return;
-      const r = await busy(e.currentTarget, () => call('class_new_code')); if (r) { cls.code = r.code; drawClass(cls); }
-    };
-    $('#addStudent').onsubmit = async (e) => {
-      e.preventDefault();
-      const r = await busy(e.target.querySelector('button'), () => call('class_add_student', { p_username: e.target.u.value }));
-      if (!r) return;
-      toast(t('{name} was added to your class.', { name: r.name }));
-      const fresh = await call('class_info').catch(() => null); if (fresh && still('#/quizzes')) drawClass(fresh);
-    };
-    $$('[data-remove]', el).forEach((b) => b.onclick = async () => {
-      if (!await modal({ title: t('Remove {name}?', { name: b.dataset.name }), text: t('They will no longer see your quizzes. Answers they already handed in are kept.'), confirm: t('Remove'), danger: true })) return;
-      if (await busy(b, () => call('class_remove_student', { p_student: b.dataset.remove }))) { cls.students = cls.students.filter((s) => s.id !== b.dataset.remove); drawClass(cls); }
-    });
+    draw();
   }
 
   function studentList(data) {
@@ -146,20 +181,22 @@ export function initQuizzes(ctx) {
             <input name="code" required maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('Enter your class code')}" aria-label="${t('Class Code')}">
             <button class="btn primary">${t('Join')}</button>
           </form>
-          <h3 class="class-sub">${t('Your Teachers')}</h3>
-          ${data.classes.length ? `<ul class="people">${data.classes.map((c) => `<li>${avatar(person(c), 'sm')}<div><strong>${esc(c.name)}</strong><span class="muted small">@${esc(c.username)}</span></div>
-            <button type="button" class="link-btn" data-leave="${c.id}" data-name="${esc(c.name)}">${t('Leave')}</button></li>`).join('')}</ul>`
+          <h3 class="class-sub">${t('Your Classes')}</h3>
+          ${data.classes.length ? `<ul class="people">${data.classes.map((c) => `<li>${avatar(person(c.teacher), 'sm')}<div><strong>${esc(c.name)}</strong><span class="muted small">${esc(c.teacher.name)}</span>${c.pending ? `<span class="class-wait">${pill('warn', t('Waiting for Approval'))}</span>` : ''}</div>
+            <button type="button" class="link-btn" data-leave="${c.id}" data-pending="${c.pending}" data-name="${esc(c.name)}">${t(c.pending ? 'Cancel' : 'Leave')}</button></li>`).join('')}</ul>`
           : `<p class="muted small class-none">${t('You have not joined a class yet.')}</p>`}
         </div>
       </section>`;
     $('#joinClass').onsubmit = async (e) => {
       e.preventDefault();
       const r = await busy(e.target.querySelector('button'), () => call('class_join', { p_code: e.target.code.value }));
-      if (r) { toast(t('You joined the class of {name}.', { name: r.name })); renderList(); }
+      if (r) { toast(r.pending ? t('Request sent. You will see quizzes from {class} once {name} approves you.', { class: r.className, name: r.name }) : t('You joined {class} with {name}.', { class: r.className, name: r.name }), 'good'); renderList(); }
     };
     $$('[data-leave]').forEach((b) => b.onclick = async () => {
-      if (!await modal({ title: t('Leave this class?'), text: t('You will no longer see quizzes from {name}.', { name: b.dataset.name }), confirm: t('Leave'), danger: true })) return;
-      if (await busy(b, () => call('class_leave', { p_teacher: b.dataset.leave }))) renderList();
+      const pending = b.dataset.pending === 'true';
+      if (!await modal(pending ? { title: t('Cancel your request?'), text: t('You can ask again with the class code.'), confirm: t('Cancel Request'), danger: true }
+        : { title: t('Leave {name}?', { name: b.dataset.name }), text: t('You will no longer see quizzes for this class.'), confirm: t('Leave'), danger: true })) return;
+      if (await busy(b, () => call('class_leave', { p_class: b.dataset.leave }))) renderList();
     });
   }
 
@@ -170,12 +207,14 @@ export function initQuizzes(ctx) {
     if (!isTeacher()) return go('#/quizzes');
     loading('quizzes');
     let draft;
-    if (id === 'new') draft = { id: null, title: '', description: '', timeLimit: '', closesAt: '', published: false, scoreMode: 'instant', locked: false, questions: [] };
+    if (id === 'new') draft = { id: null, title: '', description: '', timeLimit: '', closesAt: '', published: false, scoreMode: 'instant', classIds: null, savedClasses: null, locked: false, questions: [] };
     else {
-      try { const q = await call('quiz_get', { p_quiz: id }); draft = { ...q, scoreMode: q.scoreMode || 'instant', savedMode: q.scoreMode || 'instant', timeLimit: q.timeLimit ?? '', closesAt: toLocalInput(q.closesAt), questions: q.questions.map((x) => ({ ...x, choices: [...x.choices], problems: [] })) }; }
+      try { const q = await call('quiz_get', { p_quiz: id }); draft = { ...q, classIds: q.classIds ?? null, savedClasses: q.classIds ?? null, scoreMode: q.scoreMode || 'instant', savedMode: q.scoreMode || 'instant', timeLimit: q.timeLimit ?? '', closesAt: toLocalInput(q.closesAt), questions: q.questions.map((x) => ({ ...x, choices: [...x.choices], problems: [] })) }; }
       catch (e) { if (still(hash)) failed(e); return; }
       if (!still(hash)) return;
     }
+    const myClasses = (await call('class_list').catch(() => null))?.classes || [];
+    if (!still(hash)) return;
     let issues = [];
     let dirty = false;
     const take = (parsed) => {
@@ -242,6 +281,8 @@ export function initQuizzes(ctx) {
             <label class="field"><span>${t('Time Limit')} <em>${t('Minutes')}</em></span><input data-top="timeLimit" type="number" inputmode="numeric" min="1" max="300" value="${esc(draft.timeLimit)}" placeholder="${t('No Limit')}"></label>
             <div class="field"><span id="dlLabel">${t('Deadline')} <em>${t('Optional')}</em></span><span class="deadline-wrap"><button type="button" class="dt-field${draft.closesAt ? ' has-value' : ' empty'}" id="deadlineBtn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="dlLabel deadlineBtn">${icon('calendar', 18)}<span>${draft.closesAt ? esc(formatDateTime(draft.closesAt, locale())) : t('No Deadline')}</span></button>${draft.closesAt ? `<button type="button" class="icon-btn" id="clearDeadline" aria-label="${t('Remove Deadline')}" data-tip="${t('Remove Deadline')}">${icon('x', 15)}</button>` : ''}</span></div>
           </div>
+          ${myClasses.length > 1 || draft.classIds ? `<div class="class-pick"><span class="field-label">${t('Give This Quiz To')}</span>
+            <div class="chips" role="group" aria-label="${t('Give This Quiz To')}"><button type="button" class="chip-btn" data-pick="all" aria-pressed="${!draft.classIds}">${t('All My Classes')}</button>${myClasses.map((c) => `<button type="button" class="chip-btn" data-pick="${c.id}" aria-pressed="${!!draft.classIds?.includes(c.id)}">${esc(c.name)}</button>`).join('')}</div></div>` : ''}
           <div class="score-mode"><span class="field-label">${t('Show Students Their Score')}</span>
             <div class="seg small" role="group" aria-label="${t('Show Students Their Score')}"><button type="button" data-mode="instant" aria-pressed="${draft.scoreMode === 'instant'}">${t('Right Away')}</button><button type="button" data-mode="release" aria-pressed="${draft.scoreMode !== 'instant'}">${t('When I Release')}</button></div>
             ${draft.scoreMode !== 'instant' ? `<span class="muted small">${t(draft.scoreMode === 'released' ? 'Scores are released. You can hide them again from Results.' : 'Students see only that they handed in. Release scores from Results.')}</span>` : ''}</div>
@@ -291,6 +332,10 @@ export function initQuizzes(ctx) {
         else if (b.hasAttribute('data-del')) {
           if (q.prompt.trim() && !await modal({ title: t('Delete Question {n}?', { n: i + 1 }), text: t('This question will be removed from the quiz.'), confirm: t('Delete'), danger: true })) return;
           draft.questions.splice(i, 1); dirty = true; draw();
+        } else if (b.dataset.pick) {
+          if (b.dataset.pick === 'all') draft.classIds = null;
+          else { const set = new Set(draft.classIds || []); set.has(b.dataset.pick) ? set.delete(b.dataset.pick) : set.add(b.dataset.pick); draft.classIds = set.size ? [...set] : null; }
+          dirty = true; draw();
         } else if (b.dataset.mode) {
           const m = b.dataset.mode === 'instant' ? 'instant' : draft.savedMode && draft.savedMode !== 'instant' ? draft.savedMode : 'hidden';
           if (m !== draft.scoreMode) { draft.scoreMode = m; dirty = true; draw(); }
@@ -337,7 +382,9 @@ export function initQuizzes(ctx) {
       const r = await busy(btn, () => call('quiz_save', { p_quiz: draft.id, p_data: data }));
       if (!r) return;
       if (draft.scoreMode !== (draft.savedMode || 'instant') && !await busy(btn, () => call('quiz_set_score_mode', { p_quiz: r.id, p_mode: draft.scoreMode }))) return;
-      draft.id = r.id; draft.savedMode = draft.scoreMode;
+      const sameClasses = JSON.stringify([...(draft.classIds || [])].sort()) === JSON.stringify([...(draft.savedClasses || [])].sort()) && !draft.classIds === !draft.savedClasses;
+      if (!sameClasses && !await busy(btn, () => call('quiz_set_classes', { p_quiz: r.id, p_classes: draft.classIds }))) return;
+      draft.id = r.id; draft.savedMode = draft.scoreMode; draft.savedClasses = draft.classIds;
       if (publish !== null && !await busy(btn, () => call('quiz_publish', { p_quiz: r.id, p_on: publish }))) return;
       dirty = false;
       toast(t(publish === true ? 'Quiz published. Your students can take it now.' : publish === false ? 'Quiz closed. Students can no longer start it.' : 'Quiz saved.'), 'good');

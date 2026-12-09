@@ -3,15 +3,22 @@
 
 const KEY = 'hiraku-demo-quiz';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
-const fresh = () => ({ classes: {}, members: [], quizzes: [], questions: [], attempts: [] });
+const fresh = () => ({ klasses: [], roster: [], quizzes: [], questions: [], attempts: [] });
+// Older demo data had one class per teacher (classes: {teacher: code}, members: [...]): move it to named classes.
+const upgrade = (d) => {
+  if (d.klasses) return d;
+  d.klasses = Object.entries(d.classes || {}).map(([tid, c]) => ({ id: crypto.randomUUID(), teacher_id: tid, name: 'My Class', code: c, needs_approval: false, created_at: new Date().toISOString() }));
+  d.roster = (d.members || []).map((m) => ({ class_id: d.klasses.find((k) => k.teacher_id === m.teacher_id)?.id, student_id: m.student_id, status: 'active', joined_at: m.joined_at })).filter((r) => r.class_id);
+  delete d.classes; delete d.members; return d;
+};
 const save = (d) => localStorage.setItem(KEY, JSON.stringify(d));
 const fail = (m) => { throw new Error(m); };
 const now = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
-const code = (d) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do { c = Array.from({ length: 6 }, () => a[Math.floor(Math.random() * a.length)]).join(''); } while (Object.values(d.classes).includes(c)); return c; };
+const code = (d) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do { c = Array.from({ length: 6 }, () => a[Math.floor(Math.random() * a.length)]).join(''); } while (d.klasses.some((k) => k.code === c)); return c; };
 
 export function demoQuiz(fn, p, { me, users }) {
-  const d = load() || fresh();
+  const d = upgrade(load() || fresh());
   const person = (id) => { const u = users.find((x) => x.id === id); return u ? { id: u.id, username: u.username, name: u.displayName, avatar: u.avatar } : null; };
   const role = (r) => { if (r === 'teacher' && me.role !== 'teacher') fail('Only teachers can do this.'); if (r === 'student' && me.role !== 'student') fail('Teachers cannot join classes or take quizzes.'); };
   const qs = (quiz) => d.questions.filter((q) => q.quiz_id === quiz).sort((a, b) => a.position - b.position);
@@ -19,6 +26,11 @@ export function demoQuiz(fn, p, { me, users }) {
   const total = (quiz, marks) => (qs(quiz).every((q) => q.id in marks) ? qs(quiz).reduce((a, q) => a + marks[q.id], 0) : null);
   const closed = (z) => !!z.closes_at && Date.parse(z.closes_at) <= Date.now();
   const mode = (z) => z.score_mode || 'instant';
+  const myClass = (id) => d.klasses.find((k) => k.id === id && k.teacher_id === me.id);
+  const classJson = (k) => { const r = (st) => d.roster.filter((x) => x.class_id === k.id && x.status === st).map((x) => ({ ...person(x.student_id), joined: x.joined_at })).filter((x) => x.id);
+    return { id: k.id, name: k.name, code: k.code, needsApproval: k.needs_approval, students: r('active').sort((a, b) => a.name.localeCompare(b.name)), pending: r('pending') }; };
+  const canSee = (z, sid) => d.klasses.some((k) => k.teacher_id === z.teacher_id && (z.class_ids == null || z.class_ids.includes(k.id)) && d.roster.some((x) => x.class_id === k.id && x.student_id === sid && x.status === 'active'));
+  const okName = (v) => { const n = String(v ?? '').trim(); if (!n || n.length > 60) fail('Give the class a name (up to 60 characters).'); return n; };
   const mine = (id) => d.quizzes.find((z) => z.id === id && z.teacher_id === me.id);
   const out = (v) => { save(d); return structuredClone(v); };
   const myResult = (quiz) => {
@@ -35,45 +47,80 @@ export function demoQuiz(fn, p, { me, users }) {
   };
 
   switch (fn) {
-    case 'class_info': {
-      role('teacher'); d.classes[me.id] ||= code(d);
-      return out({ code: d.classes[me.id], students: d.members.filter((m) => m.teacher_id === me.id).map((m) => ({ ...person(m.student_id), joined: m.joined_at })).filter((x) => x.id).sort((a, b) => a.name.localeCompare(b.name)) });
+    case 'class_list': {
+      role('teacher');
+      if (!d.klasses.some((k) => k.teacher_id === me.id)) d.klasses.push({ id: uuid(), teacher_id: me.id, name: 'My Class', code: code(d), needs_approval: false, created_at: now() });
+      return out({ classes: d.klasses.filter((k) => k.teacher_id === me.id).map(classJson) });
     }
-    case 'class_new_code': role('teacher'); d.classes[me.id] = code(d); return out({ code: d.classes[me.id] });
+    case 'class_create': {
+      role('teacher'); const name = okName(p.p_name);
+      if (d.klasses.filter((k) => k.teacher_id === me.id).length >= 20) return { error: 'You can have at most 20 classes.' };
+      const k = { id: uuid(), teacher_id: me.id, name, code: code(d), needs_approval: false, created_at: now() }; d.klasses.push(k); return out(classJson(k));
+    }
+    case 'class_update': {
+      role('teacher'); const k = myClass(p.p_class); if (!k) return { error: 'Class not found.' };
+      if (p.p_name != null) k.name = okName(p.p_name);
+      if (p.p_needs_approval != null) k.needs_approval = !!p.p_needs_approval;
+      return out(classJson(k));
+    }
+    case 'class_delete': {
+      role('teacher'); if (d.klasses.filter((k) => k.teacher_id === me.id).length <= 1) return { error: 'You need at least one class.' };
+      const k = myClass(p.p_class); if (!k) return { error: 'Class not found.' };
+      d.klasses = d.klasses.filter((x) => x !== k); d.roster = d.roster.filter((x) => x.class_id !== k.id);
+      d.quizzes.forEach((z) => { if (z.teacher_id === me.id && z.class_ids) z.class_ids = z.class_ids.filter((x) => x !== k.id); });
+      return out({ ok: true });
+    }
+    case 'class_new_code': { role('teacher'); const k = myClass(p.p_class); if (!k) return { error: 'Class not found.' }; k.code = code(d); return out({ code: k.code }); }
     case 'class_add_student': {
-      role('teacher'); const name = String(p.p_username || '').trim().replace(/^@/, '').toLowerCase();
+      role('teacher'); const k = myClass(p.p_class); if (!k) return { error: 'Class not found.' };
+      const name = String(p.p_username || '').trim().replace(/^@/, '').toLowerCase();
       const s = users.find((u) => u.username.toLowerCase() === name);
       if (!s) return { error: 'No student has that username.' };
       if (s.role === 'teacher') return { error: 'That account is a teacher, not a student.' };
-      if (!d.members.some((m) => m.teacher_id === me.id && m.student_id === s.id)) d.members.push({ teacher_id: me.id, student_id: s.id, joined_at: now() });
+      const r = d.roster.find((x) => x.class_id === k.id && x.student_id === s.id);
+      if (r) r.status = 'active'; else d.roster.push({ class_id: k.id, student_id: s.id, status: 'active', joined_at: now() });
       return out(person(s.id));
     }
-    case 'class_remove_student': role('teacher'); d.members = d.members.filter((m) => !(m.teacher_id === me.id && m.student_id === p.p_student)); return out({ ok: true });
+    case 'class_remove_student': { role('teacher'); const k = myClass(p.p_class); if (k) d.roster = d.roster.filter((x) => !(x.class_id === k.id && x.student_id === p.p_student)); return out({ ok: true }); }
+    case 'class_approve': {
+      role('teacher'); const k = myClass(p.p_class); if (!k) return { error: 'Class not found.' };
+      const r = d.roster.find((x) => x.class_id === k.id && x.student_id === p.p_student && x.status === 'pending');
+      if (r) { if (p.p_ok) r.status = 'active'; else d.roster = d.roster.filter((x) => x !== r); }
+      return out(classJson(k));
+    }
+    case 'quiz_set_classes': {
+      role('teacher'); const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
+      let ids = null;
+      if (p.p_classes != null) { ids = d.klasses.filter((k) => k.teacher_id === me.id && p.p_classes.includes(k.id)).map((k) => k.id); if (!ids.length) return { error: 'Pick at least one class.' }; }
+      z.class_ids = ids; return out({ ok: true, classIds: ids });
+    }
     case 'class_join': {
       role('student'); const c = String(p.p_code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-      const tid = Object.keys(d.classes).find((k) => d.classes[k] === c && users.find((u) => u.id === k)?.role === 'teacher');
-      if (!tid) return { error: 'That class code was not found.' };
-      if (!d.members.some((m) => m.teacher_id === tid && m.student_id === me.id)) d.members.push({ teacher_id: tid, student_id: me.id, joined_at: now() });
-      return out(person(tid));
+      const k = d.klasses.find((x) => x.code === c && users.find((u) => u.id === x.teacher_id)?.role === 'teacher');
+      if (!k) return { error: 'That class code was not found.' };
+      let r = d.roster.find((x) => x.class_id === k.id && x.student_id === me.id);
+      if (!r) { r = { class_id: k.id, student_id: me.id, status: k.needs_approval ? 'pending' : 'active', joined_at: now() }; d.roster.push(r); }
+      return out({ ...person(k.teacher_id), className: k.name, pending: r.status === 'pending' });
     }
-    case 'class_leave': role('student'); d.members = d.members.filter((m) => !(m.teacher_id === p.p_teacher && m.student_id === me.id)); return out({ ok: true });
+    case 'class_leave': role('student'); d.roster = d.roster.filter((x) => !(x.class_id === p.p_class && x.student_id === me.id)); return out({ ok: true });
     case 'quiz_list': {
       if (me.role === 'teacher') {
         return out({ role: 'teacher', quizzes: d.quizzes.filter((z) => z.teacher_id === me.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((z) => ({
-          id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, published: z.published, updatedAt: z.updated_at, closesAt: z.closes_at ?? null, closed: closed(z), scoreMode: mode(z),
+          id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, published: z.published, updatedAt: z.updated_at, closesAt: z.closes_at ?? null, closed: closed(z), scoreMode: mode(z), classIds: z.class_ids ?? null,
+          classNames: (z.class_ids || []).map((id) => d.klasses.find((k) => k.id === id)?.name).filter(Boolean),
           questions: qs(z.id).length, points: pts(z.id),
           submitted: d.attempts.filter((a) => a.quiz_id === z.id && a.status !== 'started').length, toGrade: d.attempts.filter((a) => a.quiz_id === z.id && a.status === 'submitted').length })) });
       }
-      const teachers = d.members.filter((m) => m.student_id === me.id);
-      return out({ role: 'student', classes: teachers.map((m) => person(m.teacher_id)).filter(Boolean),
-        quizzes: d.quizzes.filter((z) => teachers.some((m) => m.teacher_id === z.teacher_id)).map((z) => [z, d.attempts.find((a) => a.quiz_id === z.id && a.student_id === me.id)])
-          .filter(([z, a]) => z.published || (a && a.status !== 'started')).sort((x, y) => String(y[0].published_at).localeCompare(String(x[0].published_at)))
+      const mineR = d.roster.filter((x) => x.student_id === me.id).sort((a, b) => a.joined_at.localeCompare(b.joined_at));
+      return out({ role: 'student', classes: mineR.map((x) => { const k = d.klasses.find((c) => c.id === x.class_id); return k && { id: k.id, name: k.name, pending: x.status === 'pending', teacher: person(k.teacher_id) }; }).filter(Boolean),
+        quizzes: d.quizzes.map((z) => [z, d.attempts.find((a) => a.quiz_id === z.id && a.student_id === me.id)])
+          .filter(([z, a]) => (z.published && canSee(z, me.id)) || (a && a.status !== 'started')).sort((x, y) => String(y[0].published_at).localeCompare(String(x[0].published_at)))
           .map(([z, a]) => ({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, publishedAt: z.published_at, closesAt: z.closes_at ?? null, closed: closed(z), teacher: person(z.teacher_id)?.name,
             questions: qs(z.id).length, points: pts(z.id), hidden: mode(z) === 'hidden' && !!a && a.status !== 'started', status: mode(z) === 'hidden' && a?.status === 'graded' ? 'submitted' : a?.status ?? null, score: a?.status === 'graded' && mode(z) !== 'hidden' ? a.score : null, startedAt: a?.started_at ?? null })) });
     }
     case 'quiz_get': {
       role('teacher'); const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
-      return out({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, closesAt: z.closes_at ?? null, published: z.published, scoreMode: mode(z), locked: d.attempts.some((a) => a.quiz_id === z.id),
+      return out({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, closesAt: z.closes_at ?? null, published: z.published, scoreMode: mode(z), classIds: z.class_ids ?? null, locked: d.attempts.some((a) => a.quiz_id === z.id),
         questions: qs(z.id).map((q) => ({ id: q.id, kind: q.kind, prompt: q.prompt, choices: q.choices, answer: q.answer, points: q.points })) });
     }
     case 'quiz_save': {
@@ -161,9 +208,9 @@ export function demoQuiz(fn, p, { me, users }) {
       return out({ ok: true });
     }
     case 'quiz_start': {
-      role('student'); const z = d.quizzes.find((x) => x.id === p.p_quiz && d.members.some((m) => m.teacher_id === x.teacher_id && m.student_id === me.id));
-      if (!z) return { error: 'Quiz not found.' };
-      let a = d.attempts.find((x) => x.quiz_id === z.id && x.student_id === me.id);
+      role('student'); const z = d.quizzes.find((x) => x.id === p.p_quiz);
+      let a = z && d.attempts.find((x) => x.quiz_id === z.id && x.student_id === me.id);
+      if (!z || (!a && !canSee(z, me.id))) return { error: 'Quiz not found.' };
       if (!a) {
         if (!z.published || closed(z)) return { error: 'This quiz is closed.' };
         a = { id: uuid(), quiz_id: z.id, student_id: me.id, status: 'started', started_at: now(), submitted_at: null, graded_at: null, late: false, answers: {}, marks: {}, feedback: '', score: 0, max_score: pts(z.id) };
@@ -192,7 +239,7 @@ export function demoQuiz(fn, p, { me, users }) {
     case 'quiz_my_result': role('student'); return structuredClone(myResult(p.p_quiz));
     case 'quiz_results': {
       role('teacher'); const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
-      const ids = [...new Set([...d.members.filter((m) => m.teacher_id === me.id).map((m) => m.student_id), ...d.attempts.filter((a) => a.quiz_id === z.id).map((a) => a.student_id)])];
+      const ids = [...new Set([...d.roster.filter((x) => x.status === 'active' && d.klasses.some((k) => k.id === x.class_id && k.teacher_id === me.id && (z.class_ids == null || z.class_ids.includes(k.id)))).map((x) => x.student_id), ...d.attempts.filter((a) => a.quiz_id === z.id).map((a) => a.student_id)])];
       const order = { submitted: 0, graded: 1, started: 2, not_started: 3 };
       const rows = ids.map((id) => { const a = d.attempts.find((x) => x.quiz_id === z.id && x.student_id === id); const pp = person(id);
         return pp && { ...pp, attempt: a?.id ?? null, status: a?.status ?? 'not_started', score: a?.status === 'graded' ? a.score : null, submittedAt: a?.submitted_at ?? null, late: a?.late ?? null }; })
@@ -219,7 +266,7 @@ export function demoQuiz(fn, p, { me, users }) {
     }
     case 'quiz_reset_attempt': role('teacher'); d.attempts = d.attempts.filter((a) => !(a.id === p.p_attempt && mine(a.quiz_id))); return out({ ok: true });
     case 'admin_role_changed': // after the demo admin changes a role: same clean-up as admin_set_role
-      if (p.p_role === 'teacher') { d.members = d.members.filter((m) => m.student_id !== p.p_user); d.attempts = d.attempts.filter((a) => !(a.student_id === p.p_user && a.status === 'started')); }
+      if (p.p_role === 'teacher') { d.roster = d.roster.filter((x) => x.student_id !== p.p_user); d.attempts = d.attempts.filter((a) => !(a.student_id === p.p_user && a.status === 'started')); }
       else d.quizzes.forEach((z) => { if (z.teacher_id === p.p_user) z.published = false; });
       return out({ ok: true });
     default: fail('Unknown action');

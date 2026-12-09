@@ -1850,3 +1850,36 @@ input[type="datetime-local"] { min-height: 46px; -webkit-appearance: none; appea
 .admin-filter button { font-size: var(--fs-xs); padding: .45em .9em; }
 .role-seg button { padding: .45em .95em; }
 @media (max-width: 560px) { .admin-filter { flex: 1 1 100%; } .admin-filter button { flex: 1; } }
+
+/* ---------- several classes per teacher ---------- */
+.class-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: 0 -2px; }
+.class-tabs::-webkit-scrollbar { display: none; }
+.class-tabs button {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: .35em .9em; border-radius: var(--r-pill);
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.class-tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--bad); color: #fff; font-size: var(--fs-micro); font-weight: 700; }
+.class-sub .tab-count { vertical-align: 1px; margin-left: 4px; }
+.class-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.class-title strong { font-size: var(--fs-lg); min-width: 0; overflow-wrap: anywhere; }
+.class-title-btns { margin-left: auto; display: flex; gap: 2px; }
+.class-title .link-btn { min-height: 32px; }
+.link-btn.danger { color: var(--bad); }
+.link-btn.danger:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.approve-row { margin-bottom: 0; }
+.people.pending li { gap: 8px; }
+.people.pending .btn { flex: none; }
+
+/* quiz editor: which classes get the quiz */
+.class-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.class-pick .field-label { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn {
+  display: inline-flex; align-items: center; min-height: 34px; padding: .3em .85em; border-radius: var(--r-pill); cursor: pointer;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-xs); font-weight: 600;
+}
+.chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.class-wait { margin-top: 4px; }
+.class-panel .panel-head { flex-wrap: nowrap; }
+.class-panel .panel-head .btn { flex: none; }

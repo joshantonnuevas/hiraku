@@ -134,9 +134,11 @@ select 'admins are set only in SQL',
             when has_function_privilege('anon', 'public.admin_set_role(uuid,text)', 'execute') then 'FAIL: anonymous visitors can call admin functions'
             else 'OK' end
 union all
-select 'quiz deadlines, edit anytime and score release',
+select 'quiz deadlines, edit anytime, score release and classes',
        case when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'quizzes' and column_name = 'closes_at') then 'FAIL: run 2026-12-09-quiz-deadlines.sql'
             when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'quizzes' and column_name = 'score_mode')
               or to_regprocedure('public.quiz_set_score_mode(uuid,text)') is null then 'FAIL: run 2026-12-09-quiz-score-release.sql'
+            when to_regclass('public.class_students') is null or to_regprocedure('public.class_list()') is null then 'FAIL: run 2026-12-09-many-classes.sql'
+            when has_table_privilege('authenticated', 'public.class_students', 'select') or has_table_privilege('authenticated', 'public.classes', 'select') then 'FAIL: class tables are readable from the browser'
             when has_function_privilege('anon', 'public.quiz_set_score_mode(uuid,text)', 'execute') then 'FAIL: anonymous visitors can change score release'
             else 'OK' end;

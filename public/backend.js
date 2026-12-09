@@ -87,7 +87,7 @@ async function supabaseBackend(url, key) {
     quiz(fn, params = {}) {
       if (!QUIZ_FNS.has(fn)) fail('Unknown action');
       return wrap(sb.rpc(fn, params)).catch((e) => {
-        if (/Could not find the function|PGRST202|schema cache/i.test(e.message)) throw new Error(fn.startsWith('admin_') ? 'The Admin page is not switched on yet. Run 2026-12-09-admin-role.sql in Supabase.' : 'Quizzes are not switched on yet. Run 2026-12-09-teacher-quizzes.sql in Supabase.');
+        if (/Could not find the function|PGRST202|schema cache/i.test(e.message)) throw new Error(fn.startsWith('admin_') ? 'The Admin page is not switched on yet. Run 2026-12-09-admin-role.sql in Supabase.' : fn.startsWith('class_') || fn === 'quiz_set_classes' ? 'Classes are not switched on yet. Run 2026-12-09-many-classes.sql in Supabase.' : 'Quizzes are not switched on yet. Run 2026-12-09-teacher-quizzes.sql in Supabase.');
         throw e;
       });
     },
@@ -184,7 +184,7 @@ async function supabaseBackend(url, key) {
   };
 }
 
-const QUIZ_FNS = new Set(['class_info', 'class_new_code', 'class_add_student', 'class_remove_student', 'class_join', 'class_leave',
+const QUIZ_FNS = new Set(['class_list', 'class_create', 'class_update', 'class_delete', 'class_approve', 'class_new_code', 'class_add_student', 'class_remove_student', 'class_join', 'class_leave', 'quiz_set_classes',
   'quiz_list', 'quiz_get', 'quiz_save', 'quiz_publish', 'quiz_delete', 'quiz_start', 'quiz_submit', 'quiz_my_result',
   'quiz_results', 'quiz_attempt_detail', 'quiz_grade', 'quiz_reset_attempt', 'quiz_set_score_mode', 'admin_users', 'admin_set_role']);
 

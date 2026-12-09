@@ -43,19 +43,20 @@ function toast(msg, kind = 'info') {
   setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => el.remove(), 3000);
 }
 
-function modal({ title, text, confirm = t('Confirm'), danger = false, password = false }) {
+function modal({ title, text, confirm = t('Confirm'), danger = false, password = false, field = null }) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
     wrap.innerHTML = `<form class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
-      <h3 id="mt">${esc(title)}</h3><p>${esc(text)}</p>
+      <h3 id="mt">${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}
       ${password ? `<label class="field"><span>${t('Password')}</span><input type="password" name="pw" required autocomplete="current-password" placeholder="${t('Enter your password')}"></label>` : ''}
+      ${field ? `<label class="field"><span>${esc(field.label)}</span><input name="val" required maxlength="${field.maxlength || 60}" autocomplete="off" value="${esc(field.value || '')}" placeholder="${esc(field.placeholder || '')}"></label>` : ''}
       <div class="modal-actions"><button type="button" class="btn ghost" data-x>${t('Cancel')}</button><button class="btn ${danger ? 'danger' : 'primary'}">${esc(confirm)}</button></div>
     </form>`;
     document.body.append(wrap);
     const close = (v) => { wrap.remove(); resolve(v); };
     wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.hasAttribute('data-x')) close(null); });
-    wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); close(password ? e.target.pw.value : true); });
+    wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); close(password ? e.target.pw.value : field ? e.target.val.value.trim() : true); });
     (wrap.querySelector('input') || wrap.querySelector('.btn:last-child')).focus();
   });
 }
