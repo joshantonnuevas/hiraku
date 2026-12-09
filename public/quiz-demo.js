@@ -17,6 +17,7 @@ export function demoQuiz(fn, p, { me, users }) {
   const qs = (quiz) => d.questions.filter((q) => q.quiz_id === quiz).sort((a, b) => a.position - b.position);
   const pts = (quiz) => qs(quiz).reduce((a, q) => a + q.points, 0);
   const total = (quiz, marks) => (qs(quiz).every((q) => q.id in marks) ? qs(quiz).reduce((a, q) => a + marks[q.id], 0) : null);
+  const closed = (z) => !!z.closes_at && Date.parse(z.closes_at) <= Date.now();
   const mine = (id) => d.quizzes.find((z) => z.id === id && z.teacher_id === me.id);
   const out = (v) => { save(d); return structuredClone(v); };
   const myResult = (quiz) => {
@@ -58,7 +59,7 @@ export function demoQuiz(fn, p, { me, users }) {
     case 'quiz_list': {
       if (me.role === 'teacher') {
         return out({ role: 'teacher', quizzes: d.quizzes.filter((z) => z.teacher_id === me.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((z) => ({
-          id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, published: z.published, updatedAt: z.updated_at,
+          id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, published: z.published, updatedAt: z.updated_at, closesAt: z.closes_at ?? null, closed: closed(z),
           questions: qs(z.id).length, points: pts(z.id),
           submitted: d.attempts.filter((a) => a.quiz_id === z.id && a.status !== 'started').length, toGrade: d.attempts.filter((a) => a.quiz_id === z.id && a.status === 'submitted').length })) });
       }
@@ -66,12 +67,12 @@ export function demoQuiz(fn, p, { me, users }) {
       return out({ role: 'student', classes: teachers.map((m) => person(m.teacher_id)).filter(Boolean),
         quizzes: d.quizzes.filter((z) => teachers.some((m) => m.teacher_id === z.teacher_id)).map((z) => [z, d.attempts.find((a) => a.quiz_id === z.id && a.student_id === me.id)])
           .filter(([z, a]) => z.published || (a && a.status !== 'started')).sort((x, y) => String(y[0].published_at).localeCompare(String(x[0].published_at)))
-          .map(([z, a]) => ({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, publishedAt: z.published_at, teacher: person(z.teacher_id)?.name,
+          .map(([z, a]) => ({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, publishedAt: z.published_at, closesAt: z.closes_at ?? null, closed: closed(z), teacher: person(z.teacher_id)?.name,
             questions: qs(z.id).length, points: pts(z.id), status: a?.status ?? null, score: a?.status === 'graded' ? a.score : null, startedAt: a?.started_at ?? null })) });
     }
     case 'quiz_get': {
       role('teacher'); const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
-      return out({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, published: z.published, locked: d.attempts.some((a) => a.quiz_id === z.id),
+      return out({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, closesAt: z.closes_at ?? null, published: z.published, locked: d.attempts.some((a) => a.quiz_id === z.id),
         questions: qs(z.id).map((q) => ({ id: q.id, kind: q.kind, prompt: q.prompt, choices: q.choices, answer: q.answer, points: q.points })) });
     }
     case 'quiz_save': {
@@ -81,7 +82,24 @@ export function demoQuiz(fn, p, { me, users }) {
       if (descr.length > 500) return { error: 'The description can be at most 500 characters.' };
       let tl = null;
       if (x.timeLimit !== '' && x.timeLimit != null) { if (!/^\d{1,3}$/.test(String(x.timeLimit)) || +x.timeLimit < 1 || +x.timeLimit > 300) return { error: 'The time limit must be 1 to 300 minutes.' }; tl = +x.timeLimit; }
+      let ca = null;
+      if (x.closesAt) { ca = new Date(x.closesAt); if (Number.isNaN(+ca)) return { error: 'The deadline is not a valid date and time.' }; if (+ca > Date.now() + 2 * 365 * 864e5) return { error: 'The deadline must be within 2 years.' }; ca = ca.toISOString(); }
       if (!Array.isArray(x.questions) || !x.questions.length) return { error: 'Add at least one question.' };
+      const zl = p.p_quiz && mine(p.p_quiz);
+      if (zl && d.attempts.some((a) => a.quiz_id === zl.id)) {
+        // Locked: only points can change; rescore every attempt.
+        const old = qs(zl.id);
+        if (x.questions.length !== old.length) return { error: 'Students have already started this quiz, so questions cannot be added or removed.' };
+        x.questions.forEach((q, i) => { const v = q.points == null || q.points === '' ? 1 : q.points; if (!/^\d{1,3}$/.test(String(v)) || +v < 1 || +v > 100) fail(`Question ${i + 1}: points must be 1 to 100.`); });
+        Object.assign(zl, { title, description: descr, time_limit: tl, closes_at: ca, updated_at: now() });
+        old.forEach((q, i) => {
+          const np = +(x.questions[i].points ?? 1); if (np === q.points) return;
+          d.attempts.filter((a) => a.quiz_id === zl.id && q.id in a.marks).forEach((a) => { a.marks[q.id] = a.marks[q.id] >= q.points ? np : Math.min(a.marks[q.id], np); });
+          q.points = np;
+        });
+        d.attempts.filter((a) => a.quiz_id === zl.id).forEach((a) => { a.max_score = pts(zl.id); a.score = total(zl.id, a.marks) ?? 0; });
+        return out({ id: zl.id, locked: true });
+      }
       if (x.questions.length > 200) return { error: 'A quiz can have at most 200 questions.' };
       const rows = x.questions.map((q, i) => {
         const n = i + 1; const prompt = String(q.prompt || '').trim(); const answer = String(q.answer ?? '').trim(); const points = q.points == null || q.points === '' ? 1 : q.points;
@@ -101,11 +119,10 @@ export function demoQuiz(fn, p, { me, users }) {
       let z;
       if (p.p_quiz) {
         z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
-        Object.assign(z, { title, description: descr, time_limit: tl, updated_at: now() });
-        if (d.attempts.some((a) => a.quiz_id === z.id)) return out({ id: z.id, locked: true });
+        Object.assign(z, { title, description: descr, time_limit: tl, closes_at: ca, updated_at: now() });
         d.questions = d.questions.filter((q) => q.quiz_id !== z.id);
       } else {
-        z = { id: uuid(), teacher_id: me.id, title, description: descr, time_limit: tl, published: false, created_at: now(), updated_at: now(), published_at: null };
+        z = { id: uuid(), teacher_id: me.id, title, description: descr, time_limit: tl, closes_at: ca, published: false, created_at: now(), updated_at: now(), published_at: null };
         d.quizzes.push(z);
       }
       rows.forEach((r) => d.questions.push({ ...r, quiz_id: z.id }));
@@ -125,11 +142,11 @@ export function demoQuiz(fn, p, { me, users }) {
       if (!z) return { error: 'Quiz not found.' };
       let a = d.attempts.find((x) => x.quiz_id === z.id && x.student_id === me.id);
       if (!a) {
-        if (!z.published) return { error: 'This quiz is closed.' };
+        if (!z.published || closed(z)) return { error: 'This quiz is closed.' };
         a = { id: uuid(), quiz_id: z.id, student_id: me.id, status: 'started', started_at: now(), submitted_at: null, graded_at: null, late: false, answers: {}, marks: {}, feedback: '', score: 0, max_score: pts(z.id) };
         d.attempts.push(a);
       }
-      return out({ attempt: a.id, status: a.status, title: z.title, description: z.description, timeLimit: z.time_limit, startedAt: a.started_at, now: now(),
+      return out({ attempt: a.id, status: a.status, title: z.title, description: z.description, timeLimit: z.time_limit, closesAt: z.closes_at ?? null, startedAt: a.started_at, now: now(),
         questions: qs(z.id).map((q) => ({ id: q.id, kind: q.kind, prompt: q.prompt, choices: q.choices, points: q.points })) });
     }
     case 'quiz_submit': {
@@ -145,7 +162,7 @@ export function demoQuiz(fn, p, { me, users }) {
         } else if (typeof v === 'string' && v.trim()) answers[q.id] = v.trim().slice(0, 2000); else marks[q.id] = 0;
       }
       const t = total(z.id, marks);
-      Object.assign(a, { answers, marks, submitted_at: now(), late: z.time_limit != null && Date.now() > Date.parse(a.started_at) + (z.time_limit + 2) * 60000,
+      Object.assign(a, { answers, marks, submitted_at: now(), late: (z.time_limit != null && Date.now() > Date.parse(a.started_at) + (z.time_limit + 2) * 60000) || (!!z.closes_at && Date.now() > Date.parse(z.closes_at) + 120000),
         status: t == null ? 'submitted' : 'graded', graded_at: t == null ? null : now(), score: t ?? 0 });
       save(d); return structuredClone(myResult(z.id));
     }

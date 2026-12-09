@@ -439,4 +439,11 @@ const JA = {
   'Make Student': '生徒にする', 'Make Teacher': '先生にする', '{name} is now a student.': '{name}さんを生徒にしました。', '{name} is now a teacher.': '{name}さんを先生にしました。',
   'Only admins can do this.': 'これは管理者だけができます。', 'Choose Student or Teacher.': '生徒か先生を選んでください。', 'That player was not found.': 'そのプレイヤーは見つかりませんでした。',
   'The Admin page is not switched on yet. Run 2026-12-09-admin-role.sql in Supabase.': '管理ページはまだ有効ではありません。Supabaseで2026-12-09-admin-role.sqlを実行してください。',
+
+  // ---- quiz deadlines
+  'Students join with this code.': '生徒はこのコードで参加します。', 'Closed': '締め切り', 'Due {when}': '締め切り {when}',
+  'Deadline': '締め切り', 'Remove Deadline': '締め切りを外す', 'The deadline is not a valid date and time.': '締め切りの日時が正しくありません。',
+  'The deadline must be within 2 years.': '締め切りは2年以内にしてください。',
+  'Students have already started this quiz, so questions cannot be added or removed.': '生徒がすでにこのクイズを始めているため、問題を追加・削除できません。',
+  'Students have already started this quiz, so questions can no longer be added, removed or reworded. You can still change points, the title, description, time limit and deadline. Scores update to match.': '生徒がすでにこのクイズを始めているため、問題の追加・削除・書き換えはできません。点数・タイトル・説明・制限時間・締め切りは変更でき、点数を変えると成績も更新されます。',
 };
