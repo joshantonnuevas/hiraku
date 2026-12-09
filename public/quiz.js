@@ -471,9 +471,7 @@ export function initQuizzes(ctx) {
         <div class="panel-head"><h2>${t('Students')}</h2></div>
         ${r.rows.length ? `<ul class="people results">${r.rows.map((x) => `<li>${avatar(person(x), 'sm')}
           <div><strong>${esc(x.name)}</strong><span class="muted small">${x.submittedAt ? t('Handed in {when}', { when: when(x.submittedAt) }) + (x.late ? ` · ${t('Late')}` : '') : '@' + esc(x.username)}</span></div>
-          ${statusPill(x.status)}
-          <span class="ql-score">${x.status === 'graded' ? `${x.score}<small>/ ${r.maxScore}</small>` : ''}</span>
-          ${x.attempt && x.status !== 'started' ? `<a class="btn ${x.status === 'submitted' ? 'primary' : 'ghost'} sm" href="#/quiz-grade/${x.attempt}">${t(x.status === 'submitted' ? 'Grade' : 'Review')}</a>` : '<span class="btn-spacer"></span>'}
+          <span class="res-side">${statusPill(x.status)}${x.status === 'graded' ? `<span class="ql-score">${x.score}<small>/ ${r.maxScore}</small></span>` : ''}${x.attempt && x.status !== 'started' ? `<a class="btn ${x.status === 'submitted' ? 'primary' : 'ghost'} sm" href="#/quiz-grade/${x.attempt}">${t(x.status === 'submitted' ? 'Grade' : 'Review')}</a>` : ''}</span>
         </li>`).join('')}</ul>`
         : `<p class="muted">${t('No students in your class yet. Share your class code from the Quizzes page.')}</p>`}
       </section>`;
@@ -549,15 +547,22 @@ export function initQuizzes(ctx) {
   async function renderAdmin() {
     if (!me()?.isAdmin) return go('#/home');
     loading('admin');
-    let search = '', timer = null, data;
+    let search = '', timer = null, data, filter = 'all', oldServer = false;
     const list = async () => {
-      try { data = await call('admin_users', { p_search: search }); } catch (e) { if (still('#/admin')) failed(e, '#/home'); return; }
+      const role = filter === 'all' ? null : filter;
+      try {
+        // Older databases (before 2026-12-09-admin-filter.sql) have no p_role: ask for everyone and filter here.
+        if (role && !oldServer) { try { data = await call('admin_users', { p_search: search, p_role: role }); } catch { oldServer = true; } }
+        if (!role || oldServer) data = await call('admin_users', { p_search: search });
+        if (role) data.users = data.users.filter((u) => u.role === role);
+      } catch (e) { if (still('#/admin')) failed(e, '#/home'); return; }
       if (!still('#/admin')) return;
+      $$('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
       $('#adminCount').textContent = t(data.teachers === 1 ? '{t} teacher · {n} players' : '{t} teachers · {n} players', { t: data.teachers, n: data.total });
       $('#adminList').innerHTML = data.users.length ? data.users.map((u) => `<li>${avatar(person(u), 'sm')}
         <div><strong>${esc(u.name)}${u.me ? ` <span class="q-pill">${t('You')}</span>` : ''}${u.admin ? ` <span class="q-pill part">${t('Admin')}</span>` : ''}</strong><span class="muted small">@${esc(u.username)}</span></div>
         <div class="seg small role-seg" role="group" aria-label="${t('Role')}"><button type="button" data-role="student" data-id="${u.id}" data-name="${esc(u.name)}" aria-pressed="${u.role === 'student'}">${t('Student')}</button><button type="button" data-role="teacher" data-id="${u.id}" data-name="${esc(u.name)}" aria-pressed="${u.role === 'teacher'}">${t('Teacher')}</button></div></li>`).join('')
-        : `<li class="muted">${t('No players match that search.')}</li>`;
+        : `<li class="muted">${t(filter === 'teacher' ? 'No teachers match.' : filter === 'student' ? 'No students match.' : 'No players match that search.')}</li>`;
     };
     app.querySelector('main').innerHTML = `
       <section class="panel quiz-head">
@@ -565,11 +570,13 @@ export function initQuizzes(ctx) {
       </section>
       <section class="panel">
         <div class="panel-head"><h2>${t('Players')}</h2><span class="muted small" id="adminCount"></span></div>
-        <div class="inline-form admin-search"><input id="adminSearch" type="search" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${t('Enter a username or name')}" aria-label="${t('Search')}"></div>
+        <div class="admin-tools"><div class="seg small admin-filter" role="group" aria-label="${t('Show')}"><button type="button" data-filter="all" aria-pressed="true">${t('All')}</button><button type="button" data-filter="student" aria-pressed="false">${t('Students')}</button><button type="button" data-filter="teacher" aria-pressed="false">${t('Teachers')}</button></div>
+        <div class="inline-form admin-search"><input id="adminSearch" type="search" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${t('Enter a username or name')}" aria-label="${t('Search')}"></div></div>
         <ul class="people admin-list" id="adminList"><li class="quiz-loading"><span class="spinner"></span>${t('Loading…')}</li></ul>
         <p class="muted small admin-note">${t('Showing up to 100 players. Admins are added in the Supabase SQL Editor.')}</p>
       </section>`;
     $('#adminSearch').oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { search = e.target.value; list(); }, 250); };
+    $$('[data-filter]').forEach((b) => b.onclick = () => { if (filter === b.dataset.filter) return; filter = b.dataset.filter; list(); });
     setCleanup(() => clearTimeout(timer));
     $('#adminList').onclick = async (e) => {
       const b = e.target.closest('[data-role]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;

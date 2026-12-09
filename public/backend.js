@@ -222,6 +222,7 @@ function demoBackend() {
         if (fn === 'admin_users') {
           const q = String(params.p_search || '').trim().replace(/^@/, '').toLowerCase();
           const users = all.filter((x) => !q || x.username.toLowerCase().includes(q) || x.displayName.toLowerCase().includes(q))
+            .filter((x) => !params.p_role || (x.role === 'teacher' ? 'teacher' : 'student') === params.p_role)
             .map((x) => ({ id: x.id, username: x.username, name: x.displayName, avatar: x.avatar, role: x.role === 'teacher' ? 'teacher' : 'student', admin: x.isAdmin === true, me: x.id === u.id, joined: new Date(x.createdAt).toISOString() }))
             .sort((a, b) => (b.role === 'teacher') - (a.role === 'teacher') || a.name.toLowerCase().localeCompare(b.name.toLowerCase())).slice(0, 100);
           return { teachers: all.filter((x) => x.role === 'teacher').length, total: all.length, users };

@@ -1834,3 +1834,19 @@ input[type="datetime-local"] { min-height: 46px; -webkit-appearance: none; appea
   width: 32px; height: 32px; border: 0; background: none; box-shadow: none; border-radius: var(--r-sm); color: var(--muted);
 }
 .deadline-wrap #clearDeadline:hover { background: var(--surface-2); color: var(--ink); }
+
+/* quiz results: status, score and button sit together on the right */
+.people.results .res-side { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: none; margin-left: auto; }
+.people.results .res-side .ql-score { min-width: 0; }
+@media (max-width: 560px) {
+  .people.results .res-side { flex-basis: 100%; justify-content: flex-start; padding-left: 48px; }
+  .people.results .res-side .q-pill, .people.results .res-side .ql-score { margin-left: 0; }
+}
+
+/* admin: filter and roomier Student/Teacher switch */
+.admin-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px; }
+.admin-tools .admin-search { flex: 1 1 240px; margin-bottom: 0; }
+.admin-filter, .people .role-seg { gap: 4px; padding: 4px; }
+.admin-filter button { font-size: var(--fs-xs); padding: .45em .9em; }
+.role-seg button { padding: .45em .95em; }
+@media (max-width: 560px) { .admin-filter { flex: 1 1 100%; } .admin-filter button { flex: 1; } }

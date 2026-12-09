@@ -129,6 +129,7 @@ select 'teacher quizzes are set up and players cannot make themselves teachers',
 union all
 select 'admins are set only in SQL',
        case when to_regprocedure('public.admin_set_role(uuid,text)') is null then 'FAIL: run 2026-12-09-admin-role.sql'
+            when to_regprocedure('public.admin_users(text,text)') is null then 'FAIL: run 2026-12-09-admin-filter.sql'
             when has_column_privilege('authenticated', 'public.profiles', 'is_admin', 'update') then 'FAIL: players can make themselves admin'
             when has_function_privilege('anon', 'public.admin_set_role(uuid,text)', 'execute') then 'FAIL: anonymous visitors can call admin functions'
             else 'OK' end
