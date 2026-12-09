@@ -682,12 +682,13 @@ a, a:hover, a:visited, .link-btn, summary { text-decoration: none; }
 
 /* language switch */
 .lang-btn {
-  display: inline-flex; align-items: center; gap: .3em; height: 40px; padding: 0 .8em; flex: none; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: .4em; height: 40px; padding: 0 .8em; flex: none; white-space: nowrap;
   border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--ink);
   font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer;
 }
 .lang-btn:hover { background: var(--bg-2); }
-.lang-btn span { font-size: .95em; }
+.lang-btn span { font-size: .95em; display: inline-flex; align-items: center; }
+.lang-btn b { line-height: 1; }
 /* corner controls get their own row above the card, so they can never cover it */
 .auth-main { display: flex; flex-direction: column; align-items: center; padding-top: 16px; }
 .auth-tools { align-self: flex-end; display: flex; gap: .5rem; margin-bottom: 16px; }

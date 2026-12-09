@@ -52,8 +52,9 @@ if (process.env.VERCEL) {
     fs.writeFileSync(idx, html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">`));
   }
   stamp('index.html', /(?:href|src)="\/((?:app\.js|boot\.js|styles\.css))"/g);
-  stamp('app.js', /from '\.\/((?:kana|kanji|words|backend|i18n|items)\.js)'/g);
-  stamp('backend.js', /(?:import\(|from )'\.\/((?:config|items)\.js)'/g);
+  stamp('app.js', /from '\.\/((?:kana|kanji|words|backend|i18n|items|quiz)\.js)'/g);
+  stamp('backend.js', /(?:import\(|from )'\.\/((?:config|items|quiz-demo)\.js)'/g);
+  stamp('quiz.js', /(?:import\(|from )'\.\/((?:datetime-picker|quiz-pdf)\.js)'/g);
   stamp('kanji.js', /from '\.\/(kana\.js)'/g);
   stamp('items.js', /from '\.\/((?:kana|kanji|words)\.js)'/g);
   console.log(`Asset URLs stamped with v=${v}`);
