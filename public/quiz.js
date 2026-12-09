@@ -2,6 +2,8 @@
 // Teachers are set by the site admin in Supabase (profiles.role). Everything else goes through be.quiz(fn, params),
 // which calls the database functions in 2026-12-09-teacher-quizzes.sql (or their demo copies in quiz-demo.js).
 
+import { openDateTimePicker, closeDateTimePicker, formatDateTime } from './datetime-picker.js';
+
 export function initQuizzes(ctx) {
   const { app, $, $$, t, esc, icon, toast, modal, go, topbar, avatar, locale, setCleanup } = ctx;
   const be = () => ctx.be();
@@ -191,7 +193,7 @@ export function initQuizzes(ctx) {
     if (id === 'new' && !draft.questions.length) draft.questions.push(blankQ('mc'));
     const warn = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
     addEventListener('beforeunload', warn);
-    setCleanup(() => removeEventListener('beforeunload', warn));
+    setCleanup(() => { removeEventListener('beforeunload', warn); closeDateTimePicker(); });
 
     const qCard = (q, i) => {
       return `<section class="panel q-edit ${q.problems?.length ? 'has-problem' : ''}" data-i="${i}">
@@ -238,7 +240,7 @@ export function initQuizzes(ctx) {
           <div class="quiz-info-row">
             <label class="field"><span>${t('Description')} <em>${t('Optional')}</em></span><input data-top="description" maxlength="500" value="${esc(draft.description)}" placeholder="${t('Enter your instructions for students')}"></label>
             <label class="field"><span>${t('Time Limit')} <em>${t('Minutes')}</em></span><input data-top="timeLimit" type="number" inputmode="numeric" min="1" max="300" value="${esc(draft.timeLimit)}" placeholder="${t('No Limit')}"></label>
-            <label class="field"><span>${t('Deadline')} <em>${t('Optional')}</em></span><span class="deadline-wrap"><input data-top="closesAt" type="datetime-local" value="${esc(draft.closesAt)}">${draft.closesAt ? `<button type="button" class="icon-btn" id="clearDeadline" aria-label="${t('Remove Deadline')}" data-tip="${t('Remove Deadline')}">${icon('x', 15)}</button>` : ''}</span></label>
+            <div class="field"><span id="dlLabel">${t('Deadline')} <em>${t('Optional')}</em></span><span class="deadline-wrap"><button type="button" class="dt-field${draft.closesAt ? '' : ' empty'}" id="deadlineBtn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="dlLabel deadlineBtn">${icon('calendar', 18)}<span>${draft.closesAt ? esc(formatDateTime(draft.closesAt, locale())) : t('No Deadline')}</span></button>${draft.closesAt ? `<button type="button" class="icon-btn" id="clearDeadline" aria-label="${t('Remove Deadline')}" data-tip="${t('Remove Deadline')}">${icon('x', 15)}</button>` : ''}</span></div>
           </div>
           <div class="score-mode"><span class="field-label">${t('Show Students Their Score')}</span>
             <div class="seg small" role="group" aria-label="${t('Show Students Their Score')}"><button type="button" data-mode="instant" aria-pressed="${draft.scoreMode === 'instant'}">${t('Right Away')}</button><button type="button" data-mode="release" aria-pressed="${draft.scoreMode !== 'instant'}">${t('When I Release')}</button></div>
@@ -262,6 +264,8 @@ export function initQuizzes(ctx) {
       });
       $('#hideIssues')?.addEventListener('click', () => { issues = []; draw(); });
       $('#clearDeadline')?.addEventListener('click', () => { draft.closesAt = ''; dirty = true; draw(); });
+      $('#deadlineBtn').onclick = (e) => openDateTimePicker({ anchor: e.currentTarget, value: draft.closesAt, t, locale: locale(), icon,
+        onPick: (v) => { draft.closesAt = v; dirty = true; draw(); $('#deadlineBtn')?.focus({ preventScroll: true }); } });
       $$('[data-goto]').forEach((a) => a.onclick = (e) => { e.preventDefault(); $(`.q-edit[data-i="${a.dataset.goto}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       main.onchange = (e) => { const el = e.target; if (el.dataset.top === 'closesAt') { draft.closesAt = el.value; dirty = true; draw(); } };
       main.oninput = (e) => {

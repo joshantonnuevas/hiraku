@@ -1762,3 +1762,65 @@ input[type="datetime-local"] { min-height: 46px; -webkit-appearance: none; appea
   .score-mode .seg { flex: 1 1 100%; }
   .score-mode .seg button { white-space: normal; min-width: 0; }
 }
+
+/* ---------- date and time picker (quiz deadline) ---------- */
+.dt-field {
+  flex: 1 1 0; min-width: 0; min-height: var(--control-h); display: flex; align-items: center; gap: 10px;
+  font: inherit; font-size: 1rem; color: var(--ink); text-align: left; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: .6em .85em;
+}
+.dt-field > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-field .ico { color: var(--accent); flex: none; }
+.dt-field.empty > span { color: var(--muted); }
+.dt-field:focus-visible, .dt-field[aria-expanded="true"] { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 4px color-mix(in srgb, var(--indigo) 15%, transparent); }
+
+.dtp-wrap { position: fixed; inset: 0; z-index: 200; pointer-events: none; }
+.dtp {
+  position: fixed; pointer-events: auto; display: grid; grid-template-columns: auto auto; grid-template-areas: "cal time" "foot foot";
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.dtp button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.dtp-cal { grid-area: cal; padding: 14px 14px 8px; }
+.dtp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding-left: 4px; }
+.dtp-head strong { font-size: var(--fs-md); }
+.dtp-head > span { display: flex; gap: 2px; }
+.dtp-nav { width: 34px; height: 34px; border-radius: var(--r-pill); display: grid; place-items: center; color: var(--ink-2); }
+.dtp-nav:hover:not(:disabled) { background: var(--surface-2); }
+.dtp-nav:disabled { opacity: .3; cursor: default; }
+.dtp-week, .dtp-days { display: grid; grid-template-columns: repeat(7, 38px); gap: 2px; }
+.dtp-week span { text-align: center; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); padding: 4px 0; }
+.dtp-day { height: 38px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.dtp-day:hover:not(:disabled):not(.on) { background: var(--surface-2); }
+.dtp-day.today:not(.on) { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 700; }
+.dtp-day.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.dtp-day:disabled { color: var(--muted); opacity: .4; cursor: default; }
+.dtp-day:focus-visible, .dtp-col button:focus-visible, .dtp-nav:focus-visible { outline: 2px solid var(--indigo); outline-offset: 1px; }
+
+.dtp-time { grid-area: time; display: flex; flex-direction: column; gap: 8px; padding: 16px 14px 8px 12px; border-left: 1px solid var(--line); background: var(--surface-2); }
+.dtp-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); padding-left: 4px; }
+.dtp-cols { display: flex; gap: 4px; height: 262px; }
+.dtp-col { width: 52px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; scroll-behavior: auto; }
+.dtp-col::-webkit-scrollbar { display: none; }
+.dtp-col button { flex: none; height: 36px; border-radius: var(--r-md); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.dtp-col button:hover:not(.on) { background: var(--surface); }
+.dtp-col button.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+.dtp-foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.dtp-sum { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dtp-btns { display: flex; gap: 8px; flex: none; }
+
+/* phones: a sheet from the bottom */
+.dtp-wrap.sheet { pointer-events: auto; }
+.dtp-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / .35); }
+.sheet .dtp {
+  left: 0; right: 0; bottom: 0; top: auto; grid-template-columns: 1fr; grid-template-areas: "cal" "time" "foot";
+  border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: env(safe-area-inset-bottom); max-height: 92vh; overflow-y: auto;
+}
+.sheet .dtp-cal { padding: 16px 14px 6px; }
+.sheet .dtp-week, .sheet .dtp-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.sheet .dtp-day { height: 40px; }
+.sheet .dtp-time { border-left: 0; border-top: 1px solid var(--line); flex-direction: row; align-items: center; padding: 8px 14px; }
+.sheet .dtp-cols { flex: 1; height: 116px; justify-content: center; }
+.sheet .dtp-col { flex: 1; width: auto; max-width: 96px; }
+.sheet .dtp-col button { height: 38px; }
