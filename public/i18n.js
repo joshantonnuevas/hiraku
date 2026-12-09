@@ -444,6 +444,7 @@ const JA = {
   'Students join with this code.': '生徒はこのコードで参加します。', 'Closed': '締め切り', 'Due {when}': '締め切り {when}',
   'Deadline': '締め切り', 'Remove Deadline': '締め切りを外す', 'The deadline is not a valid date and time.': '締め切りの日時が正しくありません。',
   'The deadline must be within 2 years.': '締め切りは2年以内にしてください。',
+  'Students have already answered this quiz. You can still change anything, and their scores update when you save.': '生徒がすでにこのクイズに答えています。それでも何でも変更でき、保存すると生徒の点数も更新されます。',
   'Students have already started this quiz, so questions cannot be added or removed.': '生徒がすでにこのクイズを始めているため、問題を追加・削除できません。',
   'Students have already started this quiz, so questions can no longer be added, removed or reworded. You can still change points, the title, description, time limit and deadline. Scores update to match.': '生徒がすでにこのクイズを始めているため、問題の追加・削除・書き換えはできません。点数・タイトル・説明・制限時間・締め切りは変更でき、点数を変えると成績も更新されます。',
 };

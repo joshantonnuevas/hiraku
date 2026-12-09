@@ -85,21 +85,6 @@ export function demoQuiz(fn, p, { me, users }) {
       let ca = null;
       if (x.closesAt) { ca = new Date(x.closesAt); if (Number.isNaN(+ca)) return { error: 'The deadline is not a valid date and time.' }; if (+ca > Date.now() + 2 * 365 * 864e5) return { error: 'The deadline must be within 2 years.' }; ca = ca.toISOString(); }
       if (!Array.isArray(x.questions) || !x.questions.length) return { error: 'Add at least one question.' };
-      const zl = p.p_quiz && mine(p.p_quiz);
-      if (zl && d.attempts.some((a) => a.quiz_id === zl.id)) {
-        // Locked: only points can change; rescore every attempt.
-        const old = qs(zl.id);
-        if (x.questions.length !== old.length) return { error: 'Students have already started this quiz, so questions cannot be added or removed.' };
-        x.questions.forEach((q, i) => { const v = q.points == null || q.points === '' ? 1 : q.points; if (!/^\d{1,3}$/.test(String(v)) || +v < 1 || +v > 100) fail(`Question ${i + 1}: points must be 1 to 100.`); });
-        Object.assign(zl, { title, description: descr, time_limit: tl, closes_at: ca, updated_at: now() });
-        old.forEach((q, i) => {
-          const np = +(x.questions[i].points ?? 1); if (np === q.points) return;
-          d.attempts.filter((a) => a.quiz_id === zl.id && q.id in a.marks).forEach((a) => { a.marks[q.id] = a.marks[q.id] >= q.points ? np : Math.min(a.marks[q.id], np); });
-          q.points = np;
-        });
-        d.attempts.filter((a) => a.quiz_id === zl.id).forEach((a) => { a.max_score = pts(zl.id); a.score = total(zl.id, a.marks) ?? 0; });
-        return out({ id: zl.id, locked: true });
-      }
       if (x.questions.length > 200) return { error: 'A quiz can have at most 200 questions.' };
       const rows = x.questions.map((q, i) => {
         const n = i + 1; const prompt = String(q.prompt || '').trim(); const answer = String(q.answer ?? '').trim(); const points = q.points == null || q.points === '' ? 1 : q.points;
@@ -114,19 +99,51 @@ export function demoQuiz(fn, p, { me, users }) {
           if (choices.some((c) => !c || c.length > 500)) fail(`Question ${n}: every choice needs text (up to 500 characters).`);
           if (!/^\d$/.test(answer) || +answer >= choices.length) fail(`Question ${n}: pick the correct choice.`);
         } else if (answer.length > 2000) fail(`Question ${n}: the model answer can be at most 2000 characters.`);
-        return { id: uuid(), position: n, kind: q.kind, prompt, choices, answer, points: +points };
+        return { id: q.id || null, position: n, kind: q.kind, prompt, choices, answer, points: +points };
       });
       let z;
       if (p.p_quiz) {
         z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
         Object.assign(z, { title, description: descr, time_limit: tl, closes_at: ca, updated_at: now() });
-        d.questions = d.questions.filter((q) => q.quiz_id !== z.id);
       } else {
         z = { id: uuid(), teacher_id: me.id, title, description: descr, time_limit: tl, closes_at: ca, published: false, created_at: now(), updated_at: now(), published_at: null };
         d.quizzes.push(z);
       }
-      rows.forEach((r) => d.questions.push({ ...r, quiz_id: z.id }));
-      return out({ id: z.id, locked: false });
+      // Same rules as the server: change anything, then fix up answers already handed in.
+      const all = d.attempts.filter((a) => a.quiz_id === z.id); const locked = all.length > 0;
+      const done = all.filter((a) => a.status !== 'started'); const keep = new Set();
+      for (const r of rows) {
+        const old = r.id && d.questions.find((q) => q.id === r.id && q.quiz_id === z.id);
+        if (!old) {
+          const q = { ...r, id: uuid(), quiz_id: z.id }; d.questions.push(q); keep.add(q.id);
+          done.forEach((a) => { a.marks[q.id] = 0; });
+          continue;
+        }
+        keep.add(old.id); const id = old.id;
+        const regrade = old.kind !== r.kind || (r.kind === 'mc' && (old.answer !== r.answer || JSON.stringify(old.choices) !== JSON.stringify(r.choices)));
+        for (const a of done) {
+          const v = a.answers[id];
+          if (old.kind === 'mc' && r.kind === 'open') {
+            if (Number.isInteger(v) && v < old.choices.length) { a.answers[id] = `${String.fromCharCode(65 + v)}. ${old.choices[v]}`; delete a.marks[id]; }
+            else { delete a.answers[id]; a.marks[id] = 0; }
+          } else if (old.kind === 'open' && r.kind === 'mc') { delete a.answers[id]; a.marks[id] = 0; }
+          else if (regrade) {
+            if (Number.isInteger(v) && v < r.choices.length) a.marks[id] = String(v) === r.answer ? r.points : 0;
+            else { delete a.answers[id]; a.marks[id] = 0; }
+          } else if (old.points !== r.points && id in a.marks) a.marks[id] = a.marks[id] >= old.points ? r.points : Math.min(a.marks[id], r.points);
+        }
+        Object.assign(old, { position: r.position, kind: r.kind, prompt: r.prompt, choices: r.choices, answer: r.answer, points: r.points });
+      }
+      d.questions = d.questions.filter((q) => q.quiz_id !== z.id || keep.has(q.id));
+      for (const a of all) {
+        for (const k of Object.keys(a.answers)) if (!keep.has(k)) delete a.answers[k];
+        for (const k of Object.keys(a.marks)) if (!keep.has(k)) delete a.marks[k];
+        a.max_score = pts(z.id);
+        if (a.status === 'started') continue;
+        const t = total(z.id, a.marks);
+        Object.assign(a, { score: t ?? 0, status: t == null ? 'submitted' : 'graded', graded_at: t == null ? null : a.graded_at || now() });
+      }
+      return out({ id: z.id, locked });
     }
     case 'quiz_publish': {
       role('teacher'); const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };

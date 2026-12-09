@@ -194,30 +194,29 @@ export function initQuizzes(ctx) {
     setCleanup(() => removeEventListener('beforeunload', warn));
 
     const qCard = (q, i) => {
-      const lock = draft.locked ? 'disabled' : '';
       return `<section class="panel q-edit ${q.problems?.length ? 'has-problem' : ''}" data-i="${i}">
         <div class="q-edit-head">
           <strong class="q-num">${t('Question {n}', { n: i + 1 })}</strong>
-          <div class="seg small q-kind"><button type="button" data-kind="mc" aria-pressed="${q.kind === 'mc'}" ${lock}>${t('Multiple Choice')}</button><button type="button" data-kind="open" aria-pressed="${q.kind === 'open'}" ${lock}>${t('Open-Ended')}</button></div>
+          <div class="seg small q-kind"><button type="button" data-kind="mc" aria-pressed="${q.kind === 'mc'}">${t('Multiple Choice')}</button><button type="button" data-kind="open" aria-pressed="${q.kind === 'open'}">${t('Open-Ended')}</button></div>
           <label class="q-points"><span>${t('Points')}</span><input type="number" inputmode="numeric" min="1" max="100" data-f="points" value="${esc(q.points)}"></label>
           <div class="q-tools">
-            <button type="button" class="icon-btn" data-move="-1" aria-label="${t('Move Up')}" data-tip="${t('Move Up')}" ${i === 0 || lock ? 'disabled' : ''}>${icon('up', 16)}</button>
-            <button type="button" class="icon-btn" data-move="1" aria-label="${t('Move Down')}" data-tip="${t('Move Down')}" ${i === draft.questions.length - 1 || lock ? 'disabled' : ''}>${icon('down', 16)}</button>
-            <button type="button" class="icon-btn" data-del aria-label="${t('Delete Question')}" data-tip="${t('Delete Question')}" ${lock}>${icon('trash', 16)}</button>
+            <button type="button" class="icon-btn" data-move="-1" aria-label="${t('Move Up')}" data-tip="${t('Move Up')}" ${i === 0 ? 'disabled' : ''}>${icon('up', 16)}</button>
+            <button type="button" class="icon-btn" data-move="1" aria-label="${t('Move Down')}" data-tip="${t('Move Down')}" ${i === draft.questions.length - 1 ? 'disabled' : ''}>${icon('down', 16)}</button>
+            <button type="button" class="icon-btn" data-del aria-label="${t('Delete Question')}" data-tip="${t('Delete Question')}">${icon('trash', 16)}</button>
           </div>
         </div>
         ${q.problems?.length ? `<p class="q-problem">${icon('alert', 16)}${q.problems.map(problemText).join(' · ')}</p>` : ''}
-        <label class="field"><span>${t('Question')}</span><textarea rows="2" data-f="prompt" maxlength="2000" placeholder="${t('Enter your question')}" ${lock}>${esc(q.prompt)}</textarea></label>
+        <label class="field"><span>${t('Question')}</span><textarea rows="2" data-f="prompt" maxlength="2000" placeholder="${t('Enter your question')}">${esc(q.prompt)}</textarea></label>
         ${q.kind === 'mc' ? `<div class="choices-edit" role="radiogroup" aria-label="${t('Correct Answer')}">
             <span class="field-label">${t('Choices')} <em>${t('Tap the letter of the correct answer.')}</em></span>
             ${q.choices.map((c, ci) => `<div class="choice-edit ${String(ci) === String(q.answer) ? 'correct' : ''}">
-              <button type="button" class="choice-key" data-correct="${ci}" role="radio" aria-checked="${String(ci) === String(q.answer)}" aria-label="${t('Mark {x} as correct', { x: LETTERS[ci] })}" ${lock}>${String(ci) === String(q.answer) ? icon('check', 16) : LETTERS[ci]}</button>
-              <input data-choice="${ci}" value="${esc(c)}" maxlength="500" placeholder="${t('Enter choice {x}', { x: LETTERS[ci] })}" ${lock}>
-              <button type="button" class="icon-btn" data-rmchoice="${ci}" aria-label="${t('Remove Choice')}" ${q.choices.length <= 2 || lock ? 'disabled' : ''}>${icon('x', 15)}</button>
+              <button type="button" class="choice-key" data-correct="${ci}" role="radio" aria-checked="${String(ci) === String(q.answer)}" aria-label="${t('Mark {x} as correct', { x: LETTERS[ci] })}">${String(ci) === String(q.answer) ? icon('check', 16) : LETTERS[ci]}</button>
+              <input data-choice="${ci}" value="${esc(c)}" maxlength="500" placeholder="${t('Enter choice {x}', { x: LETTERS[ci] })}">
+              <button type="button" class="icon-btn" data-rmchoice="${ci}" aria-label="${t('Remove Choice')}" ${q.choices.length <= 2 ? 'disabled' : ''}>${icon('x', 15)}</button>
             </div>`).join('')}
-            ${q.choices.length < 6 && !draft.locked ? `<button type="button" class="link-btn add-choice" data-addchoice>${icon('plus', 15)}${t('Add Choice')}</button>` : ''}
+            ${q.choices.length < 6 ? `<button type="button" class="link-btn add-choice" data-addchoice>${icon('plus', 15)}${t('Add Choice')}</button>` : ''}
           </div>`
-        : `<label class="field"><span>${t('Model Answer')} <em>${t('Optional. Only you see it while grading.')}</em></span><textarea rows="2" data-f="answer" maxlength="2000" placeholder="${t('Enter a model answer')}" ${lock}>${esc(q.answer)}</textarea></label>`}
+        : `<label class="field"><span>${t('Model Answer')} <em>${t('Optional. Only you see it while grading.')}</em></span><textarea rows="2" data-f="answer" maxlength="2000" placeholder="${t('Enter a model answer')}">${esc(q.answer)}</textarea></label>`}
       </section>`;
     };
 
@@ -228,9 +227,9 @@ export function initQuizzes(ctx) {
       main.innerHTML = `
         <section class="panel quiz-head">
           <div><a class="back-link" href="#/quizzes">${icon('back', 16)}${t('Quizzes')}</a><h1>${t(id === 'new' ? 'New Quiz' : 'Edit Quiz')}</h1></div>
-          <div class="quiz-head-actions">${draft.locked ? '' : pdfInput('pdfEdit')}${draft.id ? `<button type="button" class="btn ghost" id="delQuiz">${icon('trash')}${t('Delete')}</button>` : ''}</div>
+          <div class="quiz-head-actions">${pdfInput('pdfEdit')}${draft.id ? `<button type="button" class="btn ghost" id="delQuiz">${icon('trash')}${t('Delete')}</button>` : ''}</div>
         </section>
-        ${draft.locked ? `<p class="q-note">${icon('alert', 16)}${t('Students have already started this quiz, so questions can no longer be added, removed or reworded. You can still change points, the title, description, time limit and deadline. Scores update to match.')}</p>` : ''}
+        ${draft.locked ? `<p class="q-note">${icon('alert', 16)}${t('Students have already answered this quiz. You can still change anything, and their scores update when you save.')}</p>` : ''}
         ${issues.length ? `<section class="panel q-issues"><div class="panel-head"><h2>${t(issues.length === 1 ? 'The PDF Had {n} Problem' : 'The PDF Had {n} Problems', { n: issues.length })}</h2><button type="button" class="link-btn" id="hideIssues">${t('Hide')}</button></div>
           <ul>${issues.map((p) => `<li>${p.at >= 0 ? `<a href="#" data-goto="${p.at}">${t('Question {n}', { n: p.n })}</a>: ` : ''}${problemText(p)}</li>`).join('')}</ul>
           <p class="muted small">${t('Fix them below, or fix the PDF and import it again.')}</p></section>` : ''}
@@ -243,7 +242,7 @@ export function initQuizzes(ctx) {
           </div>
         </section>
         <div class="q-list">${draft.questions.map(qCard).join('')}</div>
-        ${draft.locked ? '' : `<div class="q-add"><button type="button" class="btn ghost" data-add="mc">${icon('plus')}${t('Add Multiple Choice')}</button><button type="button" class="btn ghost" data-add="open">${icon('plus')}${t('Add Open-Ended')}</button></div>`}
+        ${`<div class="q-add"><button type="button" class="btn ghost" data-add="mc">${icon('plus')}${t('Add Multiple Choice')}</button><button type="button" class="btn ghost" data-add="open">${icon('plus')}${t('Add Open-Ended')}</button></div>`}
         <div class="quiz-bar"><span class="muted"><strong id="qCount">${draft.questions.length}</strong> ${t(draft.questions.length === 1 ? 'Question' : 'Questions')} · <strong id="qTotal">${total()}</strong> ${t('Points')}</span>
           <span class="quiz-bar-btns">${draft.published ? `<button type="button" class="btn ghost" id="saveClose">${t('Close Quiz')}</button><button type="button" class="btn primary" id="saveOnly">${t('Save')}</button>`
           : `<button type="button" class="btn ghost" id="saveOnly">${t('Save Draft')}</button><button type="button" class="btn primary" id="savePub">${t('Save and Publish')}</button>`}</span></div>`;
@@ -315,8 +314,7 @@ export function initQuizzes(ctx) {
       return null;
     };
     const save = async (btn, publish) => {
-      const pointsBad = draft.questions.findIndex((q) => !(/^\d{1,3}$/.test(String(q.points)) && +q.points >= 1 && +q.points <= 100));
-      const bad = draft.locked ? (!draft.title.trim() ? t('Give the quiz a title.') : pointsBad >= 0 ? [pointsBad, t('Question {n}: points must be 1 to 100.', { n: pointsBad + 1 })] : null) : check();
+      const bad = check();
       if (bad) {
         const [i, msg] = Array.isArray(bad) ? bad : [-1, bad];
         toast(msg, 'bad');
@@ -325,7 +323,7 @@ export function initQuizzes(ctx) {
         return;
       }
       const data = { title: draft.title, description: draft.description, timeLimit: draft.timeLimit === '' ? null : String(draft.timeLimit), closesAt: fromLocalInput(draft.closesAt),
-        questions: draft.questions.map((q) => ({ kind: q.kind, prompt: q.prompt, choices: q.kind === 'mc' ? q.choices : [], answer: String(q.answer ?? ''), points: Number(q.points) })) };
+        questions: draft.questions.map((q) => ({ id: q.id || null, kind: q.kind, prompt: q.prompt, choices: q.kind === 'mc' ? q.choices : [], answer: String(q.answer ?? ''), points: Number(q.points) })) };
       const r = await busy(btn, () => call('quiz_save', { p_quiz: draft.id, p_data: data }));
       if (!r) return;
       if (publish !== null && !await busy(btn, () => call('quiz_publish', { p_quiz: r.id, p_on: publish }))) return;
