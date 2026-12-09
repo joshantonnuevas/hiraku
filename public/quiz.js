@@ -95,7 +95,7 @@ export function initQuizzes(ctx) {
           <button type="button" class="btn ghost sm" id="copyCode">${icon('copy', 16)}${t('Copy')}</button>
           <button type="button" class="btn ghost sm" id="newCode" data-tip="${t('Make a new code. The old one stops working.')}">${icon('refresh', 16)}${t('New Code')}</button>
         </div>
-        <label class="check-row approve-row"><span><strong>${t('Approve Students Before They Join')}</strong><small class="muted">${t(cls.needsApproval ? 'Students who enter the code wait until you approve them.' : 'Anyone with the code joins right away.')}</small></span><input type="checkbox" class="switch" role="switch" id="needsApproval" ${cls.needsApproval ? 'checked' : ''}></label>
+        <label class="check-row approve-row"><span><strong>${t('Approve Students Before They Join')}</strong><small class="muted">${t(cls.needsApproval ? 'Students who enter the code wait until you approve them.' : 'Anyone with the code joins right away.')}</small></span><span class="switch"><input type="checkbox" role="switch" id="needsApproval" ${cls.needsApproval ? 'checked' : ''}><span class="switch-track" aria-hidden="true"></span></span></label>
         ${cls.pending.length ? `<h3 class="class-sub">${t('Waiting for Approval')} <span class="tab-count">${cls.pending.length}</span></h3>
           <ul class="people pending">${cls.pending.map((s) => `<li>${avatar(person(s), 'sm')}<div><strong>${esc(s.name)}</strong><span class="muted small">@${esc(s.username)}</span></div>
             <button type="button" class="btn ghost sm" data-decline="${s.id}" data-name="${esc(s.name)}">${t('Decline')}</button><button type="button" class="btn primary sm" data-approve="${s.id}">${t('Approve')}</button></li>`).join('')}</ul>` : ''}
