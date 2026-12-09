@@ -186,7 +186,7 @@ async function supabaseBackend(url, key) {
 
 const QUIZ_FNS = new Set(['class_info', 'class_new_code', 'class_add_student', 'class_remove_student', 'class_join', 'class_leave',
   'quiz_list', 'quiz_get', 'quiz_save', 'quiz_publish', 'quiz_delete', 'quiz_start', 'quiz_submit', 'quiz_my_result',
-  'quiz_results', 'quiz_attempt_detail', 'quiz_grade', 'quiz_reset_attempt', 'admin_users', 'admin_set_role']);
+  'quiz_results', 'quiz_attempt_detail', 'quiz_grade', 'quiz_reset_attempt', 'quiz_set_score_mode', 'admin_users', 'admin_set_role']);
 
 // ================================================================ Demo (browser-only)
 export const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🎉'];

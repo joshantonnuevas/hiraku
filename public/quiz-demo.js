@@ -18,14 +18,15 @@ export function demoQuiz(fn, p, { me, users }) {
   const pts = (quiz) => qs(quiz).reduce((a, q) => a + q.points, 0);
   const total = (quiz, marks) => (qs(quiz).every((q) => q.id in marks) ? qs(quiz).reduce((a, q) => a + marks[q.id], 0) : null);
   const closed = (z) => !!z.closes_at && Date.parse(z.closes_at) <= Date.now();
+  const mode = (z) => z.score_mode || 'instant';
   const mine = (id) => d.quizzes.find((z) => z.id === id && z.teacher_id === me.id);
   const out = (v) => { save(d); return structuredClone(v); };
   const myResult = (quiz) => {
     const a = d.attempts.find((x) => x.quiz_id === quiz && x.student_id === me.id);
     if (!a || a.status === 'started') return { error: 'Quiz not found.' };
-    const z = d.quizzes.find((x) => x.id === quiz);
-    return { title: z.title, status: a.status, submittedAt: a.submitted_at, late: a.late, score: a.status === 'graded' ? a.score : null, maxScore: a.max_score, feedback: a.feedback,
-      questions: qs(quiz).map((q) => ({ id: q.id, kind: q.kind, prompt: q.prompt, choices: q.choices, points: q.points, given: a.answers[q.id] ?? null, mark: a.marks[q.id] ?? null })) };
+    const z = d.quizzes.find((x) => x.id === quiz); const hide = mode(z) === 'hidden';
+    return { title: z.title, status: hide ? 'submitted' : a.status, hidden: hide, submittedAt: a.submitted_at, late: a.late, score: a.status === 'graded' && !hide ? a.score : null, maxScore: a.max_score, feedback: hide ? '' : a.feedback,
+      questions: qs(quiz).map((q) => ({ id: q.id, kind: q.kind, prompt: q.prompt, choices: q.choices, points: q.points, given: a.answers[q.id] ?? null, mark: hide ? null : a.marks[q.id] ?? null })) };
   };
   const detail = (a) => {
     const z = d.quizzes.find((x) => x.id === a.quiz_id);
@@ -59,7 +60,7 @@ export function demoQuiz(fn, p, { me, users }) {
     case 'quiz_list': {
       if (me.role === 'teacher') {
         return out({ role: 'teacher', quizzes: d.quizzes.filter((z) => z.teacher_id === me.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((z) => ({
-          id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, published: z.published, updatedAt: z.updated_at, closesAt: z.closes_at ?? null, closed: closed(z),
+          id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, published: z.published, updatedAt: z.updated_at, closesAt: z.closes_at ?? null, closed: closed(z), scoreMode: mode(z),
           questions: qs(z.id).length, points: pts(z.id),
           submitted: d.attempts.filter((a) => a.quiz_id === z.id && a.status !== 'started').length, toGrade: d.attempts.filter((a) => a.quiz_id === z.id && a.status === 'submitted').length })) });
       }
@@ -68,11 +69,11 @@ export function demoQuiz(fn, p, { me, users }) {
         quizzes: d.quizzes.filter((z) => teachers.some((m) => m.teacher_id === z.teacher_id)).map((z) => [z, d.attempts.find((a) => a.quiz_id === z.id && a.student_id === me.id)])
           .filter(([z, a]) => z.published || (a && a.status !== 'started')).sort((x, y) => String(y[0].published_at).localeCompare(String(x[0].published_at)))
           .map(([z, a]) => ({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, publishedAt: z.published_at, closesAt: z.closes_at ?? null, closed: closed(z), teacher: person(z.teacher_id)?.name,
-            questions: qs(z.id).length, points: pts(z.id), status: a?.status ?? null, score: a?.status === 'graded' ? a.score : null, startedAt: a?.started_at ?? null })) });
+            questions: qs(z.id).length, points: pts(z.id), hidden: mode(z) === 'hidden' && !!a && a.status !== 'started', status: mode(z) === 'hidden' && a?.status === 'graded' ? 'submitted' : a?.status ?? null, score: a?.status === 'graded' && mode(z) !== 'hidden' ? a.score : null, startedAt: a?.started_at ?? null })) });
     }
     case 'quiz_get': {
       role('teacher'); const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
-      return out({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, closesAt: z.closes_at ?? null, published: z.published, locked: d.attempts.some((a) => a.quiz_id === z.id),
+      return out({ id: z.id, title: z.title, description: z.description, timeLimit: z.time_limit, closesAt: z.closes_at ?? null, published: z.published, scoreMode: mode(z), locked: d.attempts.some((a) => a.quiz_id === z.id),
         questions: qs(z.id).map((q) => ({ id: q.id, kind: q.kind, prompt: q.prompt, choices: q.choices, answer: q.answer, points: q.points })) });
     }
     case 'quiz_save': {
@@ -145,6 +146,11 @@ export function demoQuiz(fn, p, { me, users }) {
       }
       return out({ id: z.id, locked });
     }
+    case 'quiz_set_score_mode': {
+      role('teacher'); if (!['instant', 'hidden', 'released'].includes(p.p_mode)) return { error: 'Choose when students see their score.' };
+      const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
+      z.score_mode = p.p_mode; return out({ ok: true, scoreMode: p.p_mode });
+    }
     case 'quiz_publish': {
       role('teacher'); const z = mine(p.p_quiz); if (!z) return { error: 'Quiz not found.' };
       z.published = !!p.p_on; if (z.published) z.published_at ||= now(); return out({ ok: true });
@@ -191,7 +197,7 @@ export function demoQuiz(fn, p, { me, users }) {
       const rows = ids.map((id) => { const a = d.attempts.find((x) => x.quiz_id === z.id && x.student_id === id); const pp = person(id);
         return pp && { ...pp, attempt: a?.id ?? null, status: a?.status ?? 'not_started', score: a?.status === 'graded' ? a.score : null, submittedAt: a?.submitted_at ?? null, late: a?.late ?? null }; })
         .filter(Boolean).sort((x, y) => order[x.status] - order[y.status] || x.name.localeCompare(y.name));
-      return out({ id: z.id, title: z.title, published: z.published, maxScore: pts(z.id), rows });
+      return out({ id: z.id, title: z.title, published: z.published, scoreMode: mode(z), maxScore: pts(z.id), rows });
     }
     case 'quiz_attempt_detail': {
       role('teacher'); const a = d.attempts.find((x) => x.id === p.p_attempt && mine(x.quiz_id));

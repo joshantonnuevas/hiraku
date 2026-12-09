@@ -122,7 +122,7 @@ export function initQuizzes(ctx) {
     const row = (q) => {
       let side;
       if (q.status === 'graded') side = `<span class="ql-score">${q.score}<small>/ ${q.points}</small></span><a class="btn ghost sm" href="#/quiz-result/${q.id}">${t('View Result')}</a>`;
-      else if (q.status === 'submitted') side = `${pill('warn', t('Waiting for Grade'))}<a class="btn ghost sm" href="#/quiz-result/${q.id}">${t('View')}</a>`;
+      else if (q.status === 'submitted') side = `${pill('warn', t(q.hidden ? 'Score Not Released Yet' : 'Waiting for Grade'))}<a class="btn ghost sm" href="#/quiz-result/${q.id}">${t('View')}</a>`;
       else if (q.closed && q.status !== 'started') side = pill('bad', t('Closed'));
       else if (q.status === 'started') side = `<a class="btn primary sm" href="#/quiz/${q.id}">${t('Continue')}</a>`;
       else side = `<a class="btn primary sm" href="#/quiz/${q.id}">${t('Start Quiz')}</a>`;
@@ -168,9 +168,9 @@ export function initQuizzes(ctx) {
     if (!isTeacher()) return go('#/quizzes');
     loading('quizzes');
     let draft;
-    if (id === 'new') draft = { id: null, title: '', description: '', timeLimit: '', closesAt: '', published: false, locked: false, questions: [] };
+    if (id === 'new') draft = { id: null, title: '', description: '', timeLimit: '', closesAt: '', published: false, scoreMode: 'instant', locked: false, questions: [] };
     else {
-      try { const q = await call('quiz_get', { p_quiz: id }); draft = { ...q, timeLimit: q.timeLimit ?? '', closesAt: toLocalInput(q.closesAt), questions: q.questions.map((x) => ({ ...x, choices: [...x.choices], problems: [] })) }; }
+      try { const q = await call('quiz_get', { p_quiz: id }); draft = { ...q, scoreMode: q.scoreMode || 'instant', savedMode: q.scoreMode || 'instant', timeLimit: q.timeLimit ?? '', closesAt: toLocalInput(q.closesAt), questions: q.questions.map((x) => ({ ...x, choices: [...x.choices], problems: [] })) }; }
       catch (e) { if (still(hash)) failed(e); return; }
       if (!still(hash)) return;
     }
@@ -240,6 +240,9 @@ export function initQuizzes(ctx) {
             <label class="field"><span>${t('Time Limit')} <em>${t('Minutes')}</em></span><input data-top="timeLimit" type="number" inputmode="numeric" min="1" max="300" value="${esc(draft.timeLimit)}" placeholder="${t('No Limit')}"></label>
             <label class="field"><span>${t('Deadline')} <em>${t('Optional')}</em></span><span class="deadline-wrap"><input data-top="closesAt" type="datetime-local" value="${esc(draft.closesAt)}">${draft.closesAt ? `<button type="button" class="icon-btn" id="clearDeadline" aria-label="${t('Remove Deadline')}" data-tip="${t('Remove Deadline')}">${icon('x', 15)}</button>` : ''}</span></label>
           </div>
+          <div class="score-mode"><span class="field-label">${t('Show Students Their Score')}</span>
+            <div class="seg small" role="group" aria-label="${t('Show Students Their Score')}"><button type="button" data-mode="instant" aria-pressed="${draft.scoreMode === 'instant'}">${t('Right Away')}</button><button type="button" data-mode="release" aria-pressed="${draft.scoreMode !== 'instant'}">${t('When I Release')}</button></div>
+            ${draft.scoreMode !== 'instant' ? `<span class="muted small">${t(draft.scoreMode === 'released' ? 'Scores are released. You can hide them again from Results.' : 'Students see only that they handed in. Release scores from Results.')}</span>` : ''}</div>
         </section>
         <div class="q-list">${draft.questions.map(qCard).join('')}</div>
         ${`<div class="q-add"><button type="button" class="btn ghost" data-add="mc">${icon('plus')}${t('Add Multiple Choice')}</button><button type="button" class="btn ghost" data-add="open">${icon('plus')}${t('Add Open-Ended')}</button></div>`}
@@ -284,6 +287,9 @@ export function initQuizzes(ctx) {
         else if (b.hasAttribute('data-del')) {
           if (q.prompt.trim() && !await modal({ title: t('Delete Question {n}?', { n: i + 1 }), text: t('This question will be removed from the quiz.'), confirm: t('Delete'), danger: true })) return;
           draft.questions.splice(i, 1); dirty = true; draw();
+        } else if (b.dataset.mode) {
+          const m = b.dataset.mode === 'instant' ? 'instant' : draft.savedMode && draft.savedMode !== 'instant' ? draft.savedMode : 'hidden';
+          if (m !== draft.scoreMode) { draft.scoreMode = m; dirty = true; draw(); }
         } else if (b.dataset.add) {
           draft.questions.push(blankQ(b.dataset.add)); dirty = true; draw();
           $(`.q-edit[data-i="${draft.questions.length - 1}"] textarea`)?.focus();
@@ -326,6 +332,8 @@ export function initQuizzes(ctx) {
         questions: draft.questions.map((q) => ({ id: q.id || null, kind: q.kind, prompt: q.prompt, choices: q.kind === 'mc' ? q.choices : [], answer: String(q.answer ?? ''), points: Number(q.points) })) };
       const r = await busy(btn, () => call('quiz_save', { p_quiz: draft.id, p_data: data }));
       if (!r) return;
+      if (draft.scoreMode !== (draft.savedMode || 'instant') && !await busy(btn, () => call('quiz_set_score_mode', { p_quiz: r.id, p_mode: draft.scoreMode }))) return;
+      draft.id = r.id; draft.savedMode = draft.scoreMode;
       if (publish !== null && !await busy(btn, () => call('quiz_publish', { p_quiz: r.id, p_on: publish }))) return;
       dirty = false;
       toast(t(publish === true ? 'Quiz published. Your students can take it now.' : publish === false ? 'Quiz closed. Students can no longer start it.' : 'Quiz saved.'), 'good');
@@ -419,12 +427,12 @@ export function initQuizzes(ctx) {
       <section class="panel quiz-head result-head">
         <div><a class="back-link" href="#/quizzes">${icon('back', 16)}${t('Quizzes')}</a><h1>${esc(r.title)}</h1>
           <p class="muted">${t('Handed in {when}', { when: when(r.submittedAt) })}${r.late ? ` · ${t('Late')}` : ''}</p></div>
-        <div class="result-score">${r.status === 'graded' ? `<strong>${r.score}<small>/ ${r.maxScore}</small></strong><span class="muted small">${Math.round((r.score / Math.max(1, r.maxScore)) * 100)}%</span>`
+        <div class="result-score">${r.hidden ? `<strong class="result-wait">${icon('check', 22)}${t('Handed In')}</strong><span class="muted small">${t('Your teacher will release your score later.')}</span>` : r.status === 'graded' ? `<strong>${r.score}<small>/ ${r.maxScore}</small></strong><span class="muted small">${Math.round((r.score / Math.max(1, r.maxScore)) * 100)}%</span>`
           : `<strong>${sofar}<small>/ ${r.maxScore}</small></strong><span class="muted small">${t(waiting === 1 ? 'So far · {n} answer waiting for your teacher' : 'So far · {n} answers waiting for your teacher', { n: waiting })}</span>`}</div>
       </section>
       ${r.feedback ? `<section class="panel q-feedback"><p class="q-num">${t('Feedback From Your Teacher')}</p><p>${multiline(r.feedback)}</p></section>` : ''}
       ${r.questions.map((q, i) => `<section class="panel q-review">
-        <div class="q-review-head"><p class="q-num">${t('Question {n}', { n: i + 1 })}</p>${markPill(q)}</div>
+        <div class="q-review-head"><p class="q-num">${t('Question {n}', { n: i + 1 })}</p>${r.hidden ? '' : markPill(q)}</div>
         <p class="q-prompt">${multiline(q.prompt)}</p>
         <div class="q-given"><span class="field-label">${t('Your Answer')}</span><div>${givenText(q)}</div></div>
       </section>`).join('')}`;
@@ -445,8 +453,9 @@ export function initQuizzes(ctx) {
     app.querySelector('main').innerHTML = `
       <section class="panel quiz-head">
         <div><a class="back-link" href="#/quizzes">${icon('back', 16)}${t('Quizzes')}</a><h1>${esc(r.title)}</h1>
-          <p class="muted">${r.published ? t('Published · students can take it') : t('Not published · students cannot start it')}</p></div>
+          <p class="muted">${r.published ? t('Published · students can take it') : t('Not published · students cannot start it')}${r.scoreMode === 'hidden' ? ` · ${t('Scores hidden from students')}` : r.scoreMode === 'released' ? ` · ${t('Scores released')}` : ''}</p></div>
         <div class="quiz-head-actions"><a class="btn ghost" href="#/quiz-edit/${r.id}">${icon('pencil')}${t('Edit')}</a>
+          ${r.scoreMode === 'hidden' ? `<button type="button" class="btn primary" id="relToggle">${t('Release Scores')}</button>` : r.scoreMode === 'released' ? `<button type="button" class="btn ghost" id="relToggle">${t('Hide Scores')}</button>` : ''}
           <button type="button" class="btn ${r.published ? 'ghost' : 'primary'}" id="pubToggle">${t(r.published ? 'Close Quiz' : 'Publish')}</button></div>
       </section>
       <section class="quiz-stats">
@@ -464,6 +473,11 @@ export function initQuizzes(ctx) {
         </li>`).join('')}</ul>`
         : `<p class="muted">${t('No students in your class yet. Share your class code from the Quizzes page.')}</p>`}
       </section>`;
+    $('#relToggle')?.addEventListener('click', async (e) => {
+      const on = r.scoreMode === 'hidden';
+      if (on && done.length > graded.length && !await modal({ title: t('Release scores now?'), text: t('Some answers are not graded yet. Students will see points for what is graded so far.'), confirm: t('Release Scores') })) return;
+      if (await busy(e.currentTarget, () => call('quiz_set_score_mode', { p_quiz: r.id, p_mode: on ? 'released' : 'hidden' }))) { toast(t(on ? 'Scores released. Students can see them now.' : 'Scores hidden from students.'), 'good'); renderResults(id); }
+    });
     $('#pubToggle').onclick = async (e) => {
       if (r.published && !await modal({ title: t('Close this quiz?'), text: t('Students who have not started it can no longer take it. Handed-in answers stay.'), confirm: t('Close Quiz') })) return;
       if (await busy(e.currentTarget, () => call('quiz_publish', { p_quiz: r.id, p_on: !r.published }))) { toast(t(r.published ? 'Quiz closed. Students can no longer start it.' : 'Quiz published. Your students can take it now.'), 'good'); renderResults(id); }

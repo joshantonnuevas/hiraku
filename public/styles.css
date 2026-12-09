@@ -1750,3 +1750,15 @@ a { font-weight: 600; text-underline-offset: 3px; }
 input[type="datetime-local"] { min-height: 46px; -webkit-appearance: none; appearance: none; text-align: left; }
 @media (max-width: 820px) { .quiz-info-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .quiz-info-row > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .quiz-info-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* When students see their score (quiz editor) and the "handed in" result before release */
+.score-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.score-mode .field-label { margin: 0; }
+.score-mode .seg { gap: 4px; padding: 4px; }
+.score-mode .seg button { font-size: var(--fs-xs); }
+.score-mode > .muted { flex-basis: 100%; }
+.result-score .result-wait { display: inline-flex; align-items: center; gap: 8px; font-size: 1.5rem; }
+@media (max-width: 560px) {
+  .score-mode .seg { flex: 1 1 100%; }
+  .score-mode .seg button { white-space: normal; min-width: 0; }
+}
