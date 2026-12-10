@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/logo.svg" alt="Hiraku fox logo" width="112" height="112">
+<img src="Web/public/logo.svg" alt="Hiraku fox logo" width="112" height="112">
 
 # Hiraku <sub><sup>ひらく</sup></sub>
 
@@ -45,7 +45,7 @@ Plain HTML, CSS and JavaScript, with [Supabase](https://supabase.com) for accoun
 Stroke data comes from [KanjiVG](https://kanjivg.tagaini.net) by Ulrich Apel, licensed under
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 PDF reading uses [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla, licensed under
-[Apache 2.0](public/vendor/pdfjs/LICENSE).
+[Apache 2.0](Web/public/vendor/pdfjs/LICENSE).
 Fonts are Zen Kaku Gothic New, Zen Maru Gothic and Klee One from Google Fonts.
 
 ## License
